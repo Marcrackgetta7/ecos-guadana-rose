@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "app_version": "0.1.0",
+  "profile_id": "san_betatester_01",
+  "updated_at": "2027-02-14T20:30:00Z",
+  "player_state": {
+    "max_hp": 100,
+    "current_hp": 100,
+    "max_ki": 100,
+    "current_ki": 100,
+    "materials": {
+      "obsidian_scrap": 12,
+      "ether_circuits": 5,
+      "ki_crystals": 3
+    },
+    "unlocked_skills": ["dash.exec"],
+    "dragon_balls": [1]
+  },
+  "story_flags": {
+    "prologue_completed": true,
+    "portal_1_repaired": true,
+    "boss_1_defeated": true,
+    "valentine_letter_read": true,
+    "east_wing_chest_opened": false
+  },
+  "sanctuary_grid": {
+    "debris_cleared": ["14,6", "15,6", "16,6"],
+    "placed_tiles": [
+      {"x": 8, "y": 10, "layer": "ground", "item_id": "circuit_tile"},
+      {"x": 9, "y": 10, "layer": "decor", "item_id": "neon_lamp_crimson"}
+    ]
+  },
+  "stats": {
+    "playtime_seconds": 1620,
+    "rifts_completed": 1,
+    "blocks_placed": 14,
+    "deaths_boss_1": 1
+  }
+}
