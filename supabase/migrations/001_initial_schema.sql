@@ -1,4 +1,3 @@
-supabase/migrations/001_initial_schema.sql
 -- 1. Respaldo de partidas en nube (sincronizado desde SaveManager.gd)
 CREATE TABLE IF NOT EXISTS public.player_saves (
     id UUID DEFAULT gen_random_uuid() PRIMARY KEY,

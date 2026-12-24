@@ -8,6 +8,7 @@ Antes de proponer o modificar cualquier archivo, respeta esta jerarquía:
 2. `docs/03_TDD_Maestro_v1.docx` (arquitectura, capas, contratos de datos y carpetas).
 3. El GDD individual de la fase activa (actualmente: **Fase 1 · v0.1.0 · Entrega 14 de Febrero**, Opción A).
 4. `docs/00_Biblia_Historia_v2.docx` (lore Tecno-Ki, personajes y diálogos).
+5. `docs/schemas/save_v1.json` (contrato exacto del guardado local y nube en texto plano).
 
 ## 2. Flujo de Trabajo Obligatorio (Plan -> Confirmación -> Ejecución -> Verificación)
 Nunca empieces a editar múltiples archivos directamente ante una petición amplia. Sigue siempre estos 4 pasos:

@@ -1,0 +1,17 @@
+{
+  "name": "Tecno-Ki 26 (Ecos de la Guadaña Rosé)",
+  "groups": {
+    "obsidian_world": ["#0B0B12", "#161622", "#232336", "#35354F", "#525270", "#7D7D9E"],
+    "crimson_rose":   ["#4A0A22", "#7A1238", "#9B1D4A", "#D62865", "#FF4D8D", "#FFA6C9"],
+    "cyber_cyan":     ["#072E3B", "#0E7490", "#1CA3C4", "#4CD4F0", "#A8EEFF"],
+    "ki_gold":        ["#5C3D04", "#B8860B", "#E6AC19", "#FFD84D", "#FFF2B2"],
+    "neutral_warm":   ["#5E4234", "#9E7458", "#E8E8F2", "#FFFFFF"]
+  },
+  "flat_hex": [
+    "#0B0B12", "#161622", "#232336", "#35354F", "#525270", "#7D7D9E",
+    "#4A0A22", "#7A1238", "#9B1D4A", "#D62865", "#FF4D8D", "#FFA6C9",
+    "#072E3B", "#0E7490", "#1CA3C4", "#4CD4F0", "#A8EEFF",
+    "#5C3D04", "#B8860B", "#E6AC19", "#FFD84D", "#FFF2B2",
+    "#5E4234", "#9E7458", "#E8E8F2", "#FFFFFF"
+  ]
+}
