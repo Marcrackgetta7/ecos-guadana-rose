@@ -1,0 +1,282 @@
+extends CharacterBody2D
+
+const IDLE_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/idle.png")
+const WALK_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/walk.png")
+const KI_BOLT_SCENE: PackedScene = preload("res://entities/projectiles/KiBolt.tscn")
+
+const FRAME_SIZE: Vector2i = Vector2i(32, 32)
+const MOVE_SPEED: float = 112.0
+const GROUND_ACCEL: float = 950.0
+const AIR_ACCEL: float = 650.0
+const GRAVITY: float = 720.0
+const JUMP_VELOCITY: float = -306.0
+const JUMP_CUT_MULTIPLIER: float = 0.45
+const COYOTE_TIME: float = 0.10
+const JUMP_BUFFER_TIME: float = 0.10
+const DROP_THROUGH_DURATION: float = 0.20
+
+const DASH_SPEED: float = 250.0
+const DASH_DURATION: float = 0.16
+const DASH_COOLDOWN: float = 0.45
+const MELEE_DAMAGE: int = 25
+const MELEE_KI_GAIN: float = 10.0
+const MELEE_DURATION: float = 0.12
+const MELEE_COOLDOWN: float = 0.28
+const MELEE_REACH: float = 15.0
+const KI_SHOT_COST: float = 15.0
+const KI_REGEN_PER_SEC: float = 6.0
+const HURT_INVULN_DURATION: float = 0.8
+
+@onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
+@onready var _hurtbox: Area2D = $Hurtbox
+@onready var _hurtbox_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
+@onready var _melee_hitbox: Area2D = $MeleeHitbox
+@onready var _melee_shape: CollisionShape2D = $MeleeHitbox/CollisionShape2D
+@onready var _slash_arc: Polygon2D = $MeleeHitbox/SlashArc
+@onready var _interaction_zone: Area2D = $InteractionZone
+@onready var _interact_prompt: Label = $InteractPrompt
+
+var _facing_dir: float = 1.0
+var _coyote_timer: float = 0.0
+var _jump_buffer_timer: float = 0.0
+var _drop_timer: float = 0.0
+var _is_dashing: bool = false
+var _dash_timer: float = 0.0
+var _dash_cooldown: float = 0.0
+var _melee_timer: float = 0.0
+var _melee_cooldown: float = 0.0
+var _melee_hit_ids: Dictionary = {}
+var _invuln_timer: float = 0.0
+var _interactables: Array[Area2D] = []
+
+
+func _ready() -> void:
+	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
+	add_to_group("player")
+	_sprite.sprite_frames = _build_sprite_frames()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_melee_hitbox.area_entered.connect(_on_melee_area_entered)
+	_hurtbox.area_entered.connect(_on_hurtbox_area_entered)
+	_interaction_zone.area_entered.connect(_on_interaction_entered)
+	_interaction_zone.area_exited.connect(_on_interaction_exited)
+	_set_melee_active(false)
+	_sprite.play(&"idle_right")
+
+
+func _physics_process(delta: float) -> void:
+	_tick_timers(delta)
+	GameState.player_state.restore_ki(KI_REGEN_PER_SEC * delta)
+
+	if GameState.is_gameplay_blocked():
+		velocity.x = 0.0
+		_interact_prompt.visible = false
+		_sprite.play(&"idle_right")
+		return
+
+	var closest: Area2D = _get_closest_interactable()
+	_interact_prompt.visible = closest != null
+
+	if is_on_floor():
+		_coyote_timer = COYOTE_TIME
+	if Input.is_action_just_pressed("jump"):
+		if Input.is_action_pressed("move_down") and is_on_floor():
+			_drop_timer = DROP_THROUGH_DURATION
+			set_collision_mask_value(2, false)
+			position.y += 2.0
+		else:
+			_jump_buffer_timer = JUMP_BUFFER_TIME
+
+	var axis: float = Input.get_axis("move_left", "move_right")
+	if _is_dashing:
+		_dash_timer -= delta
+		velocity = Vector2(_facing_dir * DASH_SPEED, 0.0)
+		if _dash_timer <= 0.0:
+			_end_dash()
+	else:
+		if Input.is_action_just_pressed("interact") and closest != null:
+			closest.call("interact", self)
+		else:
+			_handle_actions()
+
+		velocity.y += GRAVITY * delta
+		if _jump_buffer_timer > 0.0 and _coyote_timer > 0.0:
+			velocity.y = JUMP_VELOCITY
+			_jump_buffer_timer = 0.0
+			_coyote_timer = 0.0
+		if Input.is_action_just_released("jump") and velocity.y < 0.0:
+			velocity.y *= JUMP_CUT_MULTIPLIER
+
+		var accel: float = GROUND_ACCEL if is_on_floor() else AIR_ACCEL
+		if absf(axis) > 0.01:
+			_facing_dir = signf(axis)
+			velocity.x = move_toward(velocity.x, axis * MOVE_SPEED, accel * delta)
+		else:
+			velocity.x = move_toward(velocity.x, 0.0, accel * delta)
+
+	move_and_slide()
+	_update_visuals(axis)
+
+
+func _tick_timers(delta: float) -> void:
+	_coyote_timer = maxf(0.0, _coyote_timer - delta)
+	_jump_buffer_timer = maxf(0.0, _jump_buffer_timer - delta)
+	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
+	_invuln_timer = maxf(0.0, _invuln_timer - delta)
+	if _melee_timer > 0.0:
+		_melee_timer -= delta
+		if _melee_timer <= 0.0:
+			_set_melee_active(false)
+	if _drop_timer > 0.0:
+		_drop_timer -= delta
+		if _drop_timer <= 0.0:
+			set_collision_mask_value(2, true)
+
+
+func _handle_actions() -> void:
+	if Input.is_action_just_pressed("dash") and GameState.player_state.has_dash_exec and _dash_cooldown <= 0.0:
+		_start_dash()
+		return
+	if Input.is_action_just_pressed("attack_melee") and _melee_cooldown <= 0.0:
+		_start_melee()
+	elif Input.is_action_just_pressed("attack_ki"):
+		_fire_ki_bolt()
+
+
+func _start_dash() -> void:
+	_is_dashing = true
+	_dash_timer = DASH_DURATION
+	_dash_cooldown = DASH_COOLDOWN
+	_set_hurtbox_enabled(false)
+	AudioManager.play_sfx(&"sfx_dash_exec")
+	EventBus.player_dashed.emit()
+
+
+func _end_dash() -> void:
+	_is_dashing = false
+	_set_hurtbox_enabled(true)
+
+
+func _start_melee() -> void:
+	_melee_timer = MELEE_DURATION
+	_melee_cooldown = MELEE_COOLDOWN
+	_melee_hit_ids.clear()
+	_melee_hitbox.position = Vector2(_facing_dir * MELEE_REACH, 0.0)
+	_melee_hitbox.rotation = 0.0 if _facing_dir > 0.0 else PI
+	_set_melee_active(true)
+	AudioManager.play_sfx(&"sfx_melee_slash")
+
+
+func _set_melee_active(active: bool) -> void:
+	_melee_hitbox.set_deferred("monitoring", active)
+	_melee_shape.set_deferred("disabled", not active)
+	_slash_arc.visible = active
+
+
+func _fire_ki_bolt() -> void:
+	if not GameState.player_state.consume_ki(KI_SHOT_COST):
+		return
+	var bolt: Area2D = KI_BOLT_SCENE.instantiate() as Area2D
+	if bolt == null:
+		return
+	get_parent().add_child(bolt)
+	var dir: Vector2 = Vector2(_facing_dir, 0.0)
+	bolt.global_position = global_position + dir * 12.0
+	if bolt.has_method("setup"):
+		bolt.call("setup", dir)
+	AudioManager.play_sfx(&"sfx_ki_shot")
+
+
+func _on_melee_area_entered(area: Area2D) -> void:
+	var target: Node = area.get_parent()
+	if target == null or not target.has_method("take_damage"):
+		return
+	var id: int = target.get_instance_id()
+	if _melee_hit_ids.has(id):
+		return
+	_melee_hit_ids[id] = true
+	target.call("take_damage", MELEE_DAMAGE, Vector2(_facing_dir, 0.0))
+	GameState.player_state.restore_ki(MELEE_KI_GAIN)
+
+
+func _on_hurtbox_area_entered(area: Area2D) -> void:
+	if _is_dashing or _invuln_timer > 0.0:
+		return
+	var dmg: int = 15
+	if area.has_method("get_contact_damage"):
+		dmg = int(area.call("get_contact_damage"))
+	elif area.get_parent() != null and area.get_parent().has_method("get_contact_damage"):
+		dmg = int(area.get_parent().call("get_contact_damage"))
+
+	GameState.player_state.apply_damage(dmg)
+	AudioManager.play_sfx(&"sfx_player_hurt")
+	if GameState.player_state.hp <= 0:
+		GameState.player_state.reset_vitals()
+		SceneRouter.reload_current_scene()
+		return
+	_invuln_timer = HURT_INVULN_DURATION
+	var push_dir: float = -1.0 if area.global_position.x > global_position.x else 1.0
+	velocity = Vector2(push_dir * 120.0, -110.0)
+
+
+func _on_interaction_entered(area: Area2D) -> void:
+	if area.has_method("interact") and not _interactables.has(area):
+		_interactables.append(area)
+
+
+func _on_interaction_exited(area: Area2D) -> void:
+	_interactables.erase(area)
+
+
+func _get_closest_interactable() -> Area2D:
+	var closest: Area2D = null
+	var best_dist_sq: float = INF
+	for i: int in range(_interactables.size() - 1, -1, -1):
+		var c: Area2D = _interactables[i]
+		if not is_instance_valid(c):
+			_interactables.remove_at(i)
+			continue
+		var d: float = global_position.distance_squared_to(c.global_position)
+		if d < best_dist_sq:
+			best_dist_sq = d
+			closest = c
+	return closest
+
+
+func _set_hurtbox_enabled(enabled: bool) -> void:
+	_hurtbox.set_deferred("monitoring", enabled)
+	_hurtbox.set_deferred("monitorable", enabled)
+	_hurtbox_shape.set_deferred("disabled", not enabled)
+
+
+func _update_visuals(axis: float) -> void:
+	_sprite.flip_h = _facing_dir < 0.0
+	var anim: StringName = &"walk_right" if (absf(axis) > 0.01 or _is_dashing) else &"idle_right"
+	if _sprite.animation != anim:
+		_sprite.play(anim)
+	if _is_dashing:
+		_sprite.modulate = Color(1.0, 0.72, 0.85, 0.75)
+	elif _invuln_timer > 0.0:
+		_sprite.modulate = Color(1.0, 1.0, 1.0, 0.35 if int(_invuln_timer * 18.0) % 2 == 0 else 1.0)
+	else:
+		_sprite.modulate = Color.WHITE
+
+
+func _build_sprite_frames() -> SpriteFrames:
+	var frames: SpriteFrames = SpriteFrames.new()
+	if frames.has_animation(&"default"):
+		frames.remove_animation(&"default")
+	_add_row(frames, &"idle_right", IDLE_SHEET, 1, 2, 4.0)
+	_add_row(frames, &"walk_right", WALK_SHEET, 1, 4, 8.0)
+	return frames
+
+
+func _add_row(frames: SpriteFrames, anim_name: StringName, sheet: Texture2D, row: int, cols: int, fps: float) -> void:
+	frames.add_animation(anim_name)
+	frames.set_animation_loop(anim_name, true)
+	frames.set_animation_speed(anim_name, fps)
+	for col: int in range(cols):
+		var atlas: AtlasTexture = AtlasTexture.new()
+		atlas.atlas = sheet
+		atlas.region = Rect2(col * FRAME_SIZE.x, row * FRAME_SIZE.y, FRAME_SIZE.x, FRAME_SIZE.y)
+		frames.add_frame(anim_name, atlas)

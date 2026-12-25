@@ -3,6 +3,7 @@ extends Control
 const REPORT_LOG_PATH: String = "user://qa_reports.jsonl"
 const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
 const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
+const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 
 @onready var _scene_label: Label = $Panel/VBox/SceneLabel
 @onready var _fps_label: Label = $Panel/VBox/FpsLabel
@@ -16,6 +17,7 @@ const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
 @onready var _btn_frag: Button = $Panel/VBox/ActionsGrid/FragmentsButton
 @onready var _btn_sanctuary: Button = $Panel/VBox/ActionsGrid/SanctuaryButton
 @onready var _btn_rift: Button = $Panel/VBox/ActionsGrid/RiftButton
+@onready var _btn_boss: Button = $Panel/VBox/ActionsGrid/BossButton
 @onready var _btn_report: Button = $Panel/VBox/SaveReportButton
 
 
@@ -29,6 +31,7 @@ func _ready() -> void:
 	_btn_frag.pressed.connect(_on_fragments_pressed)
 	_btn_sanctuary.pressed.connect(_on_go_sanctuary_pressed)
 	_btn_rift.pressed.connect(_on_go_rift_pressed)
+	_btn_boss.pressed.connect(_on_go_boss_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -104,6 +107,12 @@ func _on_go_rift_pressed() -> void:
 	visible = false
 	GameState.is_qa_open = false
 	SceneRouter.change_scene(RIFT_SCENE)
+
+
+func _on_go_boss_pressed() -> void:
+	visible = false
+	GameState.is_qa_open = false
+	SceneRouter.change_scene(BOSS_SCENE)
 
 
 func _on_save_report_pressed() -> void:

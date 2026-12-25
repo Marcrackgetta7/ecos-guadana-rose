@@ -77,6 +77,37 @@ script = ExtResource("3_interact")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ReturnPortal/InteractZone"]
 shape = SubResource("RectangleShape2D_portal")
 
+[node name="BossPortal" type="Node2D" parent="."]
+visible = false
+position = Vector2(368, 136)
+
+[node name="OuterRing" type="Polygon2D" parent="BossPortal"]
+color = Color(0.607843, 0.113725, 0.290196, 0.95)
+polygon = PackedVector2Array(-14, -6, -8, -14, 8, -14, 14, -6, 14, 6, 8, 14, -8, 14, -14, 6)
+
+[node name="Core" type="Polygon2D" parent="BossPortal"]
+color = Color(1, 0.164706, 0.521569, 1)
+polygon = PackedVector2Array(-8, -4, -4, -8, 4, -8, 8, -4, 8, 4, 4, 8, -4, 8, -8, 4)
+
+[node name="Label" type="Label" parent="BossPortal"]
+offset_left = -26.0
+offset_top = -30.0
+offset_right = 46.0
+offset_bottom = -14.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(1, 0.45, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Jefe 01"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="BossPortal"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossPortal/InteractZone"]
+shape = SubResource("RectangleShape2D_portal")
+
 [node name="PlayerTopDown" parent="." instance=ExtResource("2_player")]
 
 [node name="Camera2D" type="Camera2D" parent="PlayerTopDown"]

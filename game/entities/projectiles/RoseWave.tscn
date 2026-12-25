@@ -1,0 +1,19 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://entities/projectiles/rose_wave.gd" id="1_rose_wave"]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_wave"]
+radius = 5.0
+height = 18.0
+
+[node name="RoseWave" type="Area2D"]
+collision_layer = 128
+collision_mask = 257
+script = ExtResource("1_rose_wave")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CapsuleShape2D_wave")
+
+[node name="Crescent" type="Polygon2D" parent="."]
+color = Color(1, 0.164706, 0.521569, 0.95)
+polygon = PackedVector2Array(-4, -10, 3, -7, 7, 0, 3, 7, -4, 10, 1, 5, 2, 0, 1, -5)

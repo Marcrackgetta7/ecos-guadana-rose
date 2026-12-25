@@ -9,6 +9,9 @@ extends Control
 @onready var _wave_label: Label = $WaveAnchor/WaveBadge/WaveLabel
 @onready var _toast_panel: PanelContainer = $ToastAnchor/ToastPanel
 @onready var _toast_label: Label = $ToastAnchor/ToastPanel/ToastLabel
+@onready var _boss_panel: PanelContainer = $BossAnchor/BossPanel
+@onready var _boss_name_label: Label = $BossAnchor/BossPanel/VBox/BossNameLabel
+@onready var _boss_hp_bar: ProgressBar = $BossAnchor/BossPanel/VBox/BossHpBar
 
 var _toast_tween: Tween = null
 
@@ -20,11 +23,15 @@ func _ready() -> void:
 	EventBus.hud_visibility_requested.connect(_on_visibility_requested)
 	EventBus.rift_wave_changed.connect(_on_rift_wave_changed)
 	EventBus.hud_toast_requested.connect(_on_hud_toast_requested)
+	EventBus.boss_encounter_started.connect(_on_boss_started)
+	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
+	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.scene_changed.connect(_on_scene_changed)
 
 	_wave_badge.visible = false
 	_toast_panel.visible = false
 	_toast_panel.modulate.a = 0.0
+	_boss_panel.visible = false
 
 	var ps: PlayerState = GameState.player_state
 	_on_hp_changed(ps.hp, ps.max_hp)
@@ -39,6 +46,24 @@ func _on_visibility_requested(should_show: bool) -> void:
 func _on_scene_changed(scene_path: String) -> void:
 	if not scene_path.contains("/rifts/"):
 		_wave_badge.visible = false
+	if not scene_path.contains("/bosses/"):
+		_boss_panel.visible = false
+
+
+func _on_boss_started(boss_name: String, max_hp: int) -> void:
+	_boss_name_label.text = boss_name
+	_boss_hp_bar.max_value = maxf(1.0, float(max_hp))
+	_boss_hp_bar.value = float(max_hp)
+	_boss_panel.visible = true
+
+
+func _on_boss_hp_changed(current: int, max_hp: int) -> void:
+	_boss_hp_bar.max_value = maxf(1.0, float(max_hp))
+	_boss_hp_bar.value = float(current)
+
+
+func _on_boss_defeated(_boss_name: String) -> void:
+	_boss_panel.visible = false
 
 
 func _on_rift_wave_changed(wave: int, total_waves: int, enemies_left: int) -> void:

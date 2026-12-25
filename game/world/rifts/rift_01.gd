@@ -7,6 +7,7 @@ const ENEMY_SCENE: PackedScene = preload("res://entities/enemies/EnemyBase.tscn"
 const CHEST_CLOSED_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/objects/Chest_Closed.png")
 const CHEST_OPEN_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/objects/Chest_Open_Empty.png")
 const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
+const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
 const ROOM_WIDTH: int = 28
@@ -46,6 +47,8 @@ const SPAWN_POINTS: Array[Vector2] = [
 @onready var _portal_core: Polygon2D = $ReturnPortal/Core
 @onready var _portal_label: Label = $ReturnPortal/Label
 @onready var _portal_zone: Area2D = $ReturnPortal/InteractZone
+@onready var _boss_portal: Node2D = $BossPortal
+@onready var _boss_portal_zone: Area2D = $BossPortal/InteractZone
 
 var _current_wave: int = 0
 var _enemies_alive: int = 0
@@ -164,6 +167,11 @@ func _setup_reward_and_portal() -> void:
 	_portal_label.text = "Portal Sellado"
 	_portal_zone.connect("interacted", _on_return_portal_interacted)
 
+	_boss_portal.visible = false
+	_boss_portal_zone.set_deferred("monitorable", false)
+	_boss_portal_zone.set_deferred("monitoring", false)
+	_boss_portal_zone.connect("interacted", _on_boss_portal_interacted)
+
 
 func _start_next_wave() -> void:
 	_current_wave += 1
@@ -222,6 +230,10 @@ func _on_rift_cleared() -> void:
 	_portal_core.color = Color(0.0, 0.898039, 1.0, 1.0)
 	_portal_label.text = "Volver al Santuario"
 
+	_boss_portal.visible = true
+	_boss_portal_zone.set_deferred("monitorable", true)
+	_boss_portal_zone.set_deferred("monitoring", true)
+
 
 func _on_chest_interacted(_interactor: Node2D) -> void:
 	if _chest_opened or not _rift_cleared:
@@ -244,6 +256,14 @@ func _on_return_portal_interacted(_interactor: Node2D) -> void:
 	AudioManager.play_sfx(&"sfx_ui_confirm")
 	EventBus.hud_toast_requested.emit("Partida guardada")
 	SceneRouter.change_scene(SANCTUARY_SCENE)
+
+
+func _on_boss_portal_interacted(_interactor: Node2D) -> void:
+	if not _rift_cleared:
+		return
+	SaveManager.save_game(GameState.build_save_dict())
+	AudioManager.play_sfx(&"sfx_ui_confirm")
+	SceneRouter.change_scene(BOSS_SCENE)
 
 
 func _get_safe_spawn_points() -> Array[Vector2]:

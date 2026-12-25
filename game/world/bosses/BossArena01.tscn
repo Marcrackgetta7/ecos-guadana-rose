@@ -1,0 +1,61 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/bosses/boss_arena_01.gd" id="1_arena"]
+[ext_resource type="PackedScene" path="res://entities/player/PlayerSide.tscn" id="2_player"]
+[ext_resource type="PackedScene" path="res://entities/bosses/Boss01Echo.tscn" id="3_boss"]
+[ext_resource type="Script" path="res://world/interactables/interactable_spot.gd" id="4_interact"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
+size = Vector2(28, 32)
+
+[node name="BossArena01" type="Node2D"]
+script = ExtResource("1_arena")
+
+[node name="SolidLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="OneWayLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="ReturnPortal" type="Node2D" parent="."]
+visible = false
+position = Vector2(240, 218)
+
+[node name="OuterRing" type="Polygon2D" parent="ReturnPortal"]
+color = Color(0.054902, 0.454902, 0.564706, 0.95)
+polygon = PackedVector2Array(-12, -5, -7, -14, 7, -14, 12, -5, 12, 8, 7, 14, -7, 14, -12, 8)
+
+[node name="Core" type="Polygon2D" parent="ReturnPortal"]
+color = Color(0, 0.898039, 1, 1)
+polygon = PackedVector2Array(-7, -3, -3, -9, 3, -9, 7, -3, 7, 5, 3, 9, -3, 9, -7, 5)
+
+[node name="Label" type="Label" parent="ReturnPortal"]
+offset_left = -46.0
+offset_top = -28.0
+offset_right = 76.0
+offset_bottom = -12.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "Volver al Santuario"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="ReturnPortal"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("4_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ReturnPortal/InteractZone"]
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="PlayerSide" parent="." instance=ExtResource("2_player")]
+position = Vector2(88, 216)
+
+[node name="Camera2D" type="Camera2D" parent="PlayerSide"]
+enabled = true
+zoom = Vector2(1, 1)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
+
+[node name="Boss01Echo" parent="." instance=ExtResource("3_boss")]
+position = Vector2(368, 216)
