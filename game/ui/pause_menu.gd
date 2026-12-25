@@ -4,6 +4,9 @@ extends Control
 @onready var _save_btn: Button = $Center/Panel/VBox/SaveButton
 @onready var _title_btn: Button = $Center/Panel/VBox/TitleButton
 @onready var _quit_btn: Button = $Center/Panel/VBox/QuitButton
+@onready var _master_slider: HSlider = $Center/Panel/VBox/AudioBox/MasterRow/MasterSlider
+@onready var _music_slider: HSlider = $Center/Panel/VBox/AudioBox/MusicRow/MusicSlider
+@onready var _sfx_slider: HSlider = $Center/Panel/VBox/AudioBox/SfxRow/SfxSlider
 
 
 func _ready() -> void:
@@ -15,6 +18,10 @@ func _ready() -> void:
 	_save_btn.pressed.connect(_on_save_pressed)
 	_title_btn.pressed.connect(_on_title_pressed)
 	_quit_btn.pressed.connect(_on_quit_pressed)
+	_master_slider.value_changed.connect(_on_master_changed)
+	_music_slider.value_changed.connect(_on_music_changed)
+	_sfx_slider.value_changed.connect(_on_sfx_changed)
+	_sync_sliders()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -35,7 +42,27 @@ func _toggle_pause() -> void:
 	get_tree().paused = next_paused
 	visible = next_paused
 	GameState.set_paused(next_paused)
+	if next_paused:
+		_sync_sliders()
 	AudioManager.play_sfx(&"sfx_ui_confirm")
+
+
+func _sync_sliders() -> void:
+	_master_slider.set_value_no_signal(AudioManager.get_bus_volume_linear(AudioManager.BUS_MASTER))
+	_music_slider.set_value_no_signal(AudioManager.get_bus_volume_linear(AudioManager.BUS_MUSIC))
+	_sfx_slider.set_value_no_signal(AudioManager.get_bus_volume_linear(AudioManager.BUS_SFX))
+
+
+func _on_master_changed(val: float) -> void:
+	AudioManager.set_bus_volume_linear(AudioManager.BUS_MASTER, val)
+
+
+func _on_music_changed(val: float) -> void:
+	AudioManager.set_bus_volume_linear(AudioManager.BUS_MUSIC, val)
+
+
+func _on_sfx_changed(val: float) -> void:
+	AudioManager.set_bus_volume_linear(AudioManager.BUS_SFX, val)
 
 
 func _on_button_hover() -> void:
@@ -54,6 +81,7 @@ func _on_save_pressed() -> void:
 
 func _on_title_pressed() -> void:
 	AudioManager.play_sfx(&"sfx_ui_confirm")
+	Engine.time_scale = 1.0
 	get_tree().paused = false
 	visible = false
 	GameState.set_paused(false)

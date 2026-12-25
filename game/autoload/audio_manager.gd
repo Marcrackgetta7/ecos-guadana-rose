@@ -11,6 +11,7 @@ const SANCTUARY_DIR: String = "res://assets/audio/bgm/sanctuary"
 
 const SILENCE_DB: float = -80.0
 const DEFAULT_MUSIC_DB: float = 0.0
+const SETTINGS_PATH: String = "user://settings.cfg"
 const SFX_VOLUME_DB_OVERRIDES: Dictionary = {
 	&"sfx_melee_slash": 16.0
 }
@@ -33,6 +34,7 @@ var _bgm_tween: Tween = null
 func _ready() -> void:
 	_setup_players()
 	_scan_audio_directories()
+	_load_audio_settings()
 
 
 func _setup_players() -> void:
@@ -172,6 +174,47 @@ func get_bus_volume_db(bus_name: StringName) -> float:
 	if bus_idx >= 0:
 		return AudioServer.get_bus_volume_db(bus_idx)
 	return 0.0
+
+
+func set_bus_volume_linear(bus_name: StringName, value: float) -> void:
+	var clamped: float = clampf(value, 0.0, 1.0)
+	var bus_idx: int = AudioServer.get_bus_index(bus_name)
+	if bus_idx >= 0:
+		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(0.0001, clamped)))
+		AudioServer.set_bus_mute(bus_idx, clamped <= 0.001)
+	_save_audio_settings()
+
+
+func get_bus_volume_linear(bus_name: StringName) -> float:
+	var bus_idx: int = AudioServer.get_bus_index(bus_name)
+	if bus_idx >= 0:
+		if AudioServer.is_bus_mute(bus_idx):
+			return 0.0
+		return clampf(db_to_linear(AudioServer.get_bus_volume_db(bus_idx)), 0.0, 1.0)
+	return 1.0
+
+
+func _load_audio_settings() -> void:
+	if not FileAccess.file_exists(SETTINGS_PATH):
+		return
+	var cfg: ConfigFile = ConfigFile.new()
+	if cfg.load(SETTINGS_PATH) != OK:
+		return
+	for bus: StringName in [BUS_MASTER, BUS_MUSIC, BUS_SFX]:
+		var key: String = String(bus)
+		if cfg.has_section_key("audio", key):
+			var val: float = clampf(float(cfg.get_value("audio", key, 1.0)), 0.0, 1.0)
+			var bus_idx: int = AudioServer.get_bus_index(bus)
+			if bus_idx >= 0:
+				AudioServer.set_bus_volume_db(bus_idx, linear_to_db(maxf(0.0001, val)))
+				AudioServer.set_bus_mute(bus_idx, val <= 0.001)
+
+
+func _save_audio_settings() -> void:
+	var cfg: ConfigFile = ConfigFile.new()
+	for bus: StringName in [BUS_MASTER, BUS_MUSIC, BUS_SFX]:
+		cfg.set_value("audio", String(bus), get_bus_volume_linear(bus))
+	cfg.save(SETTINGS_PATH)
 
 
 func get_sfx_count() -> int:

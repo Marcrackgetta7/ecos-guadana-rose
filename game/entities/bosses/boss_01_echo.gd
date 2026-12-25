@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const FxHelper = preload("res://core/fx_helper.gd")
+
 enum BossState {
 	INTRO,
 	IDLE,
@@ -101,6 +103,8 @@ func take_damage(amount: int, _hit_dir: Vector2) -> void:
 	_flash_timer = 0.12
 	_sprite.modulate = Color(2.5, 2.5, 2.5, 1.0)
 	AudioManager.play_sfx(&"sfx_hit_enemy")
+	FxHelper.spawn_burst(get_parent(), global_position, Color(1.0, 0.165, 0.522, 1.0), 10)
+	EventBus.camera_shake_requested.emit(2.2, 0.10)
 	EventBus.boss_hp_changed.emit(_hp, max_hp)
 	if not _phase_two and _hp <= int(max_hp * 0.5):
 		_phase_two = true
@@ -179,6 +183,8 @@ func _process_leap_slam() -> void:
 		if is_on_floor() and velocity.y >= 0.0 and not _did_strike:
 			_did_strike = true
 			AudioManager.play_sfx(&"sfx_rose_slash")
+			EventBus.camera_shake_requested.emit(5.0, 0.22)
+			FxHelper.spawn_burst(get_parent(), global_position + Vector2(0, 8), Color(1.0, 0.165, 0.522, 1.0), 16)
 			_spawn_rose_wave(0.0)
 			_spawn_rose_wave(0.0, -1.0)
 			_state_timer = 0.2
@@ -211,6 +217,9 @@ func _die() -> void:
 	_hitbox_shape.set_deferred("disabled", true)
 	GameState.player_state.add_fragments(REWARD_FRAGMENTS)
 	AudioManager.play_sfx(&"sfx_unlock_major")
+	EventBus.camera_shake_requested.emit(7.0, 0.35)
+	GameState.trigger_hitstop(0.08, 0.06)
+	FxHelper.spawn_burst(get_parent(), global_position, Color(1.0, 0.165, 0.522, 1.0), 24)
 	EventBus.boss_defeated.emit(BOSS_NAME)
 	_sprite.play(&"death_right")
 

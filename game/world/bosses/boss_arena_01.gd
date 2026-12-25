@@ -1,5 +1,7 @@
 extends Node2D
 
+const FxHelper = preload("res://core/fx_helper.gd")
+
 const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_platformer_packed.png")
 const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
 
@@ -107,6 +109,7 @@ func _setup_camera_and_portal() -> void:
 	_camera.limit_right = ARENA_WIDTH * TILE_SIZE.x
 	_camera.limit_bottom = ARENA_HEIGHT * TILE_SIZE.y
 	_camera.make_current()
+	FxHelper.attach_camera_shaker(_camera)
 
 	_portal_root.visible = false
 	_portal_zone.set_deferred("monitoring", false)

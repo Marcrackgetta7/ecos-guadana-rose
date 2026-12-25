@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const FxHelper = preload("res://core/fx_helper.gd")
+
 const IDLE_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/idle.png")
 const WALK_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/walk.png")
 const KI_BOLT_SCENE: PackedScene = preload("res://entities/projectiles/KiBolt.tscn")
@@ -140,6 +142,7 @@ func _start_dash(input_vec: Vector2) -> void:
 	_facing = _dash_direction
 	_set_hurtbox_enabled(false)
 	AudioManager.play_sfx(&"sfx_dash_exec")
+	FxHelper.spawn_burst(get_parent(), global_position, Color(0.0, 0.898, 1.0, 1.0), 8)
 	EventBus.player_dashed.emit()
 
 
@@ -187,6 +190,8 @@ func _on_melee_area_entered(area: Area2D) -> void:
 	_melee_hit_ids[id] = true
 	target.call("take_damage", MELEE_DAMAGE, _facing)
 	GameState.player_state.restore_ki(MELEE_KI_GAIN)
+	EventBus.camera_shake_requested.emit(2.5, 0.12)
+	GameState.trigger_hitstop(0.035, 0.08)
 
 
 func _on_hurtbox_area_entered(area: Area2D) -> void:
@@ -196,6 +201,8 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 	var dmg: int = int(attacker.call("get_contact_damage")) if (attacker != null and attacker.has_method("get_contact_damage")) else 15
 	GameState.player_state.apply_damage(dmg)
 	AudioManager.play_sfx(&"sfx_player_hurt")
+	EventBus.camera_shake_requested.emit(4.0, 0.18)
+	GameState.trigger_hitstop(0.045, 0.08)
 
 	if GameState.player_state.hp <= 0:
 		GameState.player_state.reset_vitals()

@@ -1,6 +1,7 @@
 extends Node
 
 const PlayerStateScript = preload("res://entities/player/player_state.gd")
+const APP_VERSION: String = "0.1.0"
 
 var is_paused: bool = false
 var is_dialogue_open: bool = false
@@ -20,6 +21,31 @@ var story_flags: Dictionary = {
 }
 var feature_flags: Dictionary = {}
 var last_telemetry_status: String = "pendiente"
+var _hitstop_gen: int = 0
+
+
+func trigger_hitstop(duration: float = 0.04, scale_value: float = 0.08) -> void:
+	_hitstop_gen += 1
+	var my_gen: int = _hitstop_gen
+	Engine.time_scale = clampf(scale_value, 0.01, 1.0)
+	var timer: SceneTreeTimer = get_tree().create_timer(maxf(0.01, duration), true, false, true)
+	timer.timeout.connect(_end_hitstop.bind(my_gen))
+
+
+func _end_hitstop(gen: int) -> void:
+	if gen == _hitstop_gen:
+		Engine.time_scale = 1.0
+
+
+func clear_transient_ui_state() -> void:
+	Engine.time_scale = 1.0
+	is_paused = false
+	is_dialogue_open = false
+	is_qa_open = false
+	is_build_mode = false
+	EventBus.game_paused.emit(false)
+	EventBus.build_mode_changed.emit(false)
+	EventBus.close_overlays_requested.emit()
 
 
 func set_paused(paused: bool) -> void:

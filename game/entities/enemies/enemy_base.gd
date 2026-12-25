@@ -1,5 +1,7 @@
 extends CharacterBody2D
 
+const FxHelper = preload("res://core/fx_helper.gd")
+
 enum EnemyState {
 	IDLE,
 	CHASE,
@@ -95,6 +97,8 @@ func take_damage(amount: int, hit_dir: Vector2) -> void:
 	var dir: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.0001 else -_facing
 	_knockback_velocity = dir * KNOCKBACK_SPEED
 	AudioManager.play_sfx(&"sfx_hit_enemy")
+	FxHelper.spawn_burst(get_parent(), global_position, Color(0.902, 0.224, 0.337, 1.0), 8)
+	EventBus.camera_shake_requested.emit(2.0, 0.10)
 
 	if _hp <= 0:
 		_die()
@@ -123,6 +127,9 @@ func _die() -> void:
 	_hitbox_shape.set_deferred("disabled", true)
 
 	GameState.player_state.add_fragments(fragment_reward)
+	EventBus.camera_shake_requested.emit(3.5, 0.16)
+	GameState.trigger_hitstop(0.04, 0.08)
+	FxHelper.spawn_burst(get_parent(), global_position, Color(1.0, 0.165, 0.522, 1.0), 14)
 	EventBus.enemy_defeated.emit(global_position)
 	_play_directional(&"death")
 

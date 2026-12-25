@@ -1,5 +1,7 @@
 extends Node2D
 
+const FxHelper = preload("res://core/fx_helper.gd")
+
 const FLOOR_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Floor.png")
 const WALLS_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Walls.png")
 const DECOR_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Decor.png")
@@ -152,6 +154,7 @@ func _place_player_and_camera() -> void:
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 8.0
 	_camera.make_current()
+	FxHelper.attach_camera_shaker(_camera)
 
 
 func _setup_reward_and_portal() -> void:

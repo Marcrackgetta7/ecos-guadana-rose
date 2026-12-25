@@ -32,6 +32,10 @@ func change_scene(scene_path: String, fade_sec: float = 0.35) -> void:
 		push_warning("[SceneRouter] Escena no encontrada: %s" % scene_path)
 		return
 
+	Engine.time_scale = 1.0
+	get_tree().paused = false
+	GameState.clear_transient_ui_state()
+
 	_is_transitioning = true
 	await _run_transition(scene_path, maxf(0.0, fade_sec))
 	_is_transitioning = false
