@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://entities/player/player_top_down.gd" id="1_player_td"]
 
@@ -11,6 +11,9 @@ height = 14.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
 size = Vector2(16, 20)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_interact"]
+radius = 22.0
 
 [node name="PlayerTopDown" type="CharacterBody2D"]
 collision_layer = 8
@@ -48,3 +51,22 @@ disabled = true
 visible = false
 color = Color(0.901961, 0.223529, 0.337255, 0.85)
 polygon = PackedVector2Array(-4, -10, 4, -7, 9, 0, 4, 7, -4, 10, 1, 5, 3, 0, 1, -5)
+
+[node name="InteractionZone" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 512
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="InteractionZone"]
+shape = SubResource("CircleShape2D_interact")
+
+[node name="InteractPrompt" type="Label" parent="."]
+visible = false
+offset_left = -10.0
+offset_top = -30.0
+offset_right = 14.0
+offset_bottom = -14.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 12
+text = "[E]"
+horizontal_alignment = 1

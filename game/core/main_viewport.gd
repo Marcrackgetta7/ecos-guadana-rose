@@ -1,6 +1,6 @@
 extends Control
 
-const INITIAL_SCENE: String = "res://world/test_arena/TestArenaTopDown.tscn"
+const INITIAL_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
 
 @onready var _world_root: Node = $PixelWorldContainer/PixelWorldViewport/WorldRoot
 @onready var _fade_overlay: ColorRect = $HDInterfaceLayer/FadeOverlay
@@ -8,6 +8,7 @@ const INITIAL_SCENE: String = "res://world/test_arena/TestArenaTopDown.tscn"
 
 func _ready() -> void:
 	SceneRouter.configure_containers(_world_root, _fade_overlay)
+	GameState.load_from_save_dict(SaveManager.load_game())
 	print("[BOOT] MainViewport Dual-Viewport listo")
 	SceneRouter.change_scene(INITIAL_SCENE, 0.25)
 

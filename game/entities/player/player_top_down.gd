@@ -8,7 +8,6 @@ const FRAME_SIZE: Vector2i = Vector2i(32, 32)
 const MOVE_SPEED: float = 96.0
 const ACCELERATION: float = 820.0
 const FRICTION: float = 920.0
-
 const DASH_SPEED: float = 240.0
 const DASH_DURATION: float = 0.16
 const DASH_COOLDOWN: float = 0.45
@@ -18,7 +17,6 @@ const MELEE_KI_GAIN: float = 10.0
 const MELEE_DURATION: float = 0.12
 const MELEE_COOLDOWN: float = 0.30
 const MELEE_REACH: float = 14.0
-
 const KI_SHOT_COST: float = 15.0
 const KI_REGEN_PER_SEC: float = 6.0
 
@@ -32,6 +30,8 @@ const HURT_KNOCKBACK_SPEED: float = 140.0
 @onready var _melee_hitbox: Area2D = $MeleeHitbox
 @onready var _melee_shape: CollisionShape2D = $MeleeHitbox/CollisionShape2D
 @onready var _slash_arc: Polygon2D = $MeleeHitbox/SlashArc
+@onready var _interaction_zone: Area2D = $InteractionZone
+@onready var _interact_prompt: Label = $InteractPrompt
 
 var _spawn_position: Vector2 = Vector2.ZERO
 var _facing: Vector2 = Vector2.DOWN
@@ -39,14 +39,13 @@ var _is_dashing: bool = false
 var _dash_timer: float = 0.0
 var _dash_cooldown: float = 0.0
 var _dash_direction: Vector2 = Vector2.DOWN
-
 var _melee_timer: float = 0.0
 var _melee_cooldown: float = 0.0
 var _melee_hit_ids: Dictionary = {}
-
 var _invuln_timer: float = 0.0
 var _knockback_timer: float = 0.0
 var _knockback_velocity: Vector2 = Vector2.ZERO
+var _interactables: Array[Area2D] = []
 
 
 func _ready() -> void:
@@ -57,6 +56,8 @@ func _ready() -> void:
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_melee_hitbox.area_entered.connect(_on_melee_area_entered)
 	_hurtbox.area_entered.connect(_on_hurtbox_area_entered)
+	_interaction_zone.area_entered.connect(_on_interaction_entered)
+	_interaction_zone.area_exited.connect(_on_interaction_exited)
 	_set_melee_active(false)
 	_update_animation(Vector2.ZERO)
 
@@ -69,8 +70,16 @@ func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	GameState.player_state.restore_ki(KI_REGEN_PER_SEC * delta)
 
-	var input_vec: Vector2 = _get_move_input()
+	if GameState.is_gameplay_blocked():
+		velocity = Vector2.ZERO
+		_interact_prompt.visible = false
+		_update_animation(Vector2.ZERO)
+		return
 
+	var closest: Area2D = _get_closest_interactable()
+	_interact_prompt.visible = closest != null
+
+	var input_vec: Vector2 = _get_move_input()
 	if _knockback_timer > 0.0:
 		velocity = _knockback_velocity
 		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, FRICTION * delta)
@@ -80,7 +89,10 @@ func _physics_process(delta: float) -> void:
 		if _dash_timer <= 0.0:
 			_end_dash()
 	else:
-		_handle_actions(input_vec)
+		if Input.is_action_just_pressed("interact") and closest != null:
+			closest.call("interact", self)
+		else:
+			_handle_actions(input_vec)
 		if input_vec != Vector2.ZERO:
 			_facing = input_vec.normalized()
 			velocity = velocity.move_toward(input_vec * MOVE_SPEED, ACCELERATION * delta)
@@ -93,18 +105,14 @@ func _physics_process(delta: float) -> void:
 
 
 func _tick_timers(delta: float) -> void:
-	if _dash_cooldown > 0.0:
-		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
-	if _melee_cooldown > 0.0:
-		_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
+	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
 	if _melee_timer > 0.0:
 		_melee_timer -= delta
 		if _melee_timer <= 0.0:
 			_set_melee_active(false)
-	if _invuln_timer > 0.0:
-		_invuln_timer = maxf(0.0, _invuln_timer - delta)
-	if _knockback_timer > 0.0:
-		_knockback_timer = maxf(0.0, _knockback_timer - delta)
+	_invuln_timer = maxf(0.0, _invuln_timer - delta)
+	_knockback_timer = maxf(0.0, _knockback_timer - delta)
 
 
 func _handle_actions(input_vec: Vector2) -> void:
@@ -183,10 +191,7 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 	if _is_dashing or _invuln_timer > 0.0:
 		return
 	var attacker: Node = area.get_parent()
-	var dmg: int = 15
-	if attacker != null and attacker.has_method("get_contact_damage"):
-		dmg = int(attacker.call("get_contact_damage"))
-
+	var dmg: int = int(attacker.call("get_contact_damage")) if (attacker != null and attacker.has_method("get_contact_damage")) else 15
 	GameState.player_state.apply_damage(dmg)
 	AudioManager.play_sfx(&"sfx_player_hurt")
 
@@ -198,11 +203,33 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 		return
 
 	var knock_dir: Vector2 = (global_position - area.global_position).normalized()
-	if knock_dir == Vector2.ZERO:
-		knock_dir = -_facing
-	_knockback_velocity = knock_dir * HURT_KNOCKBACK_SPEED
+	_knockback_velocity = (knock_dir if knock_dir != Vector2.ZERO else -_facing) * HURT_KNOCKBACK_SPEED
 	_knockback_timer = HURT_KNOCKBACK_DURATION
 	_invuln_timer = HURT_INVULN_DURATION
+
+
+func _on_interaction_entered(area: Area2D) -> void:
+	if area.has_method("interact") and not _interactables.has(area):
+		_interactables.append(area)
+
+
+func _on_interaction_exited(area: Area2D) -> void:
+	_interactables.erase(area)
+
+
+func _get_closest_interactable() -> Area2D:
+	var closest: Area2D = null
+	var best_dist_sq: float = INF
+	for i: int in range(_interactables.size() - 1, -1, -1):
+		var candidate: Area2D = _interactables[i]
+		if not is_instance_valid(candidate):
+			_interactables.remove_at(i)
+			continue
+		var dist_sq: float = global_position.distance_squared_to(candidate.global_position)
+		if dist_sq < best_dist_sq:
+			best_dist_sq = dist_sq
+			closest = candidate
+	return closest
 
 
 func _set_hurtbox_enabled(enabled: bool) -> void:
@@ -215,27 +242,20 @@ func _update_visual_feedback() -> void:
 	if _is_dashing:
 		_sprite.modulate = Color(1.0, 0.72, 0.85, 0.75)
 	elif _invuln_timer > 0.0:
-		var blink: bool = int(_invuln_timer * 18.0) % 2 == 0
-		_sprite.modulate = Color(1.0, 1.0, 1.0, 0.35 if blink else 1.0)
+		_sprite.modulate = Color(1.0, 1.0, 1.0, 0.35 if int(_invuln_timer * 18.0) % 2 == 0 else 1.0)
 	else:
 		_sprite.modulate = Color.WHITE
 
 
 func _update_animation(input_vec: Vector2) -> void:
-	var is_moving: bool = input_vec != Vector2.ZERO or _is_dashing
-	var prefix: StringName = &"walk_" if is_moving else &"idle_"
+	var prefix: StringName = &"walk_" if (input_vec != Vector2.ZERO or _is_dashing) else &"idle_"
 	var dir_suffix: StringName = &"down"
-
 	if absf(_facing.x) > absf(_facing.y):
 		dir_suffix = &"right"
 		_sprite.flip_h = _facing.x < 0.0
-	elif _facing.y < 0.0:
-		dir_suffix = &"up"
-		_sprite.flip_h = false
 	else:
-		dir_suffix = &"down"
+		dir_suffix = &"up" if _facing.y < 0.0 else &"down"
 		_sprite.flip_h = false
-
 	var anim_name: StringName = StringName(String(prefix) + String(dir_suffix))
 	if _sprite.animation != anim_name:
 		_sprite.play(anim_name)

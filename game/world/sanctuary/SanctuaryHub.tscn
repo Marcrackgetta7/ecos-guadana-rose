@@ -1,0 +1,117 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://world/sanctuary/sanctuary_hub.gd" id="1_hub"]
+[ext_resource type="PackedScene" path="res://entities/player/PlayerTopDown.tscn" id="2_player"]
+[ext_resource type="Script" path="res://world/interactables/interactable_spot.gd" id="3_interact"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_spot"]
+radius = 18.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
+size = Vector2(28, 28)
+
+[node name="SanctuaryHub" type="Node2D"]
+script = ExtResource("1_hub")
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="WallsLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="DecorLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="MarceNpc" type="Node2D" parent="."]
+position = Vector2(112, 112)
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="MarceNpc"]
+texture_filter = 1
+position = Vector2(0, -6)
+
+[node name="Label" type="Label" parent="MarceNpc"]
+offset_left = -22.0
+offset_top = -30.0
+offset_right = 34.0
+offset_bottom = -14.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(0.55, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Marce"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="MarceNpc"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MarceNpc/InteractZone"]
+shape = SubResource("CircleShape2D_spot")
+
+[node name="SaveTerminal" type="Node2D" parent="."]
+position = Vector2(272, 112)
+
+[node name="Base" type="Polygon2D" parent="SaveTerminal"]
+color = Color(0.08, 0.14, 0.22, 1)
+polygon = PackedVector2Array(-10, -8, 10, -8, 12, 10, -12, 10)
+
+[node name="Core" type="Polygon2D" parent="SaveTerminal"]
+color = Color(0, 0.898039, 1, 1)
+polygon = PackedVector2Array(-6, -4, 6, -4, 6, 4, -6, 4)
+
+[node name="Label" type="Label" parent="SaveTerminal"]
+offset_left = -26.0
+offset_top = -26.0
+offset_right = 44.0
+offset_bottom = -10.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 12
+text = "Guardar"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="SaveTerminal"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="SaveTerminal/InteractZone"]
+shape = SubResource("CircleShape2D_spot")
+
+[node name="RiftPortal" type="Node2D" parent="."]
+position = Vector2(192, 64)
+
+[node name="OuterRing" type="Polygon2D" parent="RiftPortal"]
+color = Color(0.607843, 0.113725, 0.290196, 0.9)
+polygon = PackedVector2Array(-14, -6, -8, -14, 8, -14, 14, -6, 14, 6, 8, 14, -8, 14, -14, 6)
+
+[node name="Core" type="Polygon2D" parent="RiftPortal"]
+color = Color(1, 0.164706, 0.521569, 1)
+polygon = PackedVector2Array(-8, -4, -4, -8, 4, -8, 8, -4, 8, 4, 4, 8, -4, 8, -8, 4)
+
+[node name="Label" type="Label" parent="RiftPortal"]
+offset_left = -30.0
+offset_top = -30.0
+offset_right = 50.0
+offset_bottom = -14.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(1, 0.45, 0.72, 1)
+theme_override_font_sizes/font_size = 12
+text = "Grieta 01"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="RiftPortal"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RiftPortal/InteractZone"]
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="PlayerTopDown" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="PlayerTopDown"]
+enabled = true
+zoom = Vector2(1, 1)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0

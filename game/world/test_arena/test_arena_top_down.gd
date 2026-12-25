@@ -2,6 +2,7 @@ extends Node2D
 
 const FLOOR_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Floor.png")
 const WALLS_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Walls.png")
+const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
 
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
 const ROOM_WIDTH: int = 28
@@ -10,17 +11,13 @@ const WORLD_WALLS_BIT: int = 1
 
 const SOURCE_FLOOR: int = 0
 const SOURCE_WALLS: int = 1
-
-const WALL_TILE_COORDS: Array[Vector2i] = [
-	Vector2i(4, 1),
-	Vector2i(5, 1),
-	Vector2i(6, 1)
-]
+const WALL_TILE_COORDS: Array[Vector2i] = [Vector2i(4, 1), Vector2i(5, 1), Vector2i(6, 1)]
 
 @onready var _ground_layer: TileMapLayer = $GroundLayer
 @onready var _walls_layer: TileMapLayer = $WallsLayer
 @onready var _player: CharacterBody2D = $PlayerTopDown
 @onready var _camera: Camera2D = $PlayerTopDown/Camera2D
+@onready var _return_zone: Area2D = $ReturnPortal/InteractZone
 
 
 func _ready() -> void:
@@ -29,7 +26,8 @@ func _ready() -> void:
 	_walls_layer.tile_set = tileset
 	_populate_arena()
 	_place_player_and_camera()
-	AudioManager.play_sanctuary_playlist()
+	_return_zone.connect("interacted", _on_return_portal_interacted)
+	AudioManager.play_bgm(&"bgm_rift_01")
 
 
 func _build_tileset() -> TileSet:
@@ -50,40 +48,29 @@ func _build_tileset() -> TileSet:
 	var walls_source: TileSetAtlasSource = TileSetAtlasSource.new()
 	walls_source.texture = WALLS_TEX
 	walls_source.texture_region_size = TILE_SIZE
-
 	for coords: Vector2i in WALL_TILE_COORDS:
 		walls_source.create_tile(coords)
-
 	tileset.add_source(walls_source, SOURCE_WALLS)
 
 	var half: float = float(TILE_SIZE.x) * 0.5
 	var wall_poly: PackedVector2Array = PackedVector2Array([
-		Vector2(-half, -half),
-		Vector2(half, -half),
-		Vector2(half, half),
-		Vector2(-half, half)
+		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)
 	])
-
 	for coords: Vector2i in WALL_TILE_COORDS:
 		var tile_data: TileData = walls_source.get_tile_data(coords, 0)
 		if tile_data != null:
 			tile_data.add_collision_polygon(0)
 			tile_data.set_collision_polygon_points(0, 0, wall_poly)
-
 	return tileset
 
 
 func _populate_arena() -> void:
 	_ground_layer.clear()
 	_walls_layer.clear()
-
 	for y: int in range(ROOM_HEIGHT):
 		for x: int in range(ROOM_WIDTH):
-			var floor_variant: Vector2i = Vector2i((x + y) % 2, y % 2)
-			_ground_layer.set_cell(Vector2i(x, y), SOURCE_FLOOR, floor_variant)
-
-			var is_border: bool = x == 0 or y == 0 or x == ROOM_WIDTH - 1 or y == ROOM_HEIGHT - 1
-			if is_border:
+			_ground_layer.set_cell(Vector2i(x, y), SOURCE_FLOOR, Vector2i((x + y) % 2, y % 2))
+			if x == 0 or y == 0 or x == ROOM_WIDTH - 1 or y == ROOM_HEIGHT - 1:
 				var wall_tile: Vector2i = WALL_TILE_COORDS[(x + y) % WALL_TILE_COORDS.size()]
 				_walls_layer.set_cell(Vector2i(x, y), SOURCE_WALLS, wall_tile)
 
@@ -113,3 +100,9 @@ func _place_player_and_camera() -> void:
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 8.0
 	_camera.make_current()
+
+
+func _on_return_portal_interacted(_interactor: Node2D) -> void:
+	SaveManager.save_game(GameState.build_save_dict())
+	AudioManager.play_sfx(&"sfx_ui_confirm")
+	SceneRouter.change_scene(SANCTUARY_SCENE)

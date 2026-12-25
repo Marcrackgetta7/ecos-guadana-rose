@@ -1,0 +1,148 @@
+extends Control
+
+const REPORT_LOG_PATH: String = "user://qa_reports.jsonl"
+const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
+const RIFT_SCENE: String = "res://world/test_arena/TestArenaTopDown.tscn"
+
+@onready var _scene_label: Label = $Panel/VBox/SceneLabel
+@onready var _fps_label: Label = $Panel/VBox/FpsLabel
+@onready var _pos_label: Label = $Panel/VBox/PosLabel
+@onready var _stats_label: Label = $Panel/VBox/StatsLabel
+@onready var _category_opt: OptionButton = $Panel/VBox/CategoryOption
+@onready var _note_input: LineEdit = $Panel/VBox/NoteInput
+@onready var _status_label: Label = $Panel/VBox/StatusLabel
+
+@onready var _btn_heal: Button = $Panel/VBox/ActionsGrid/HealButton
+@onready var _btn_frag: Button = $Panel/VBox/ActionsGrid/FragmentsButton
+@onready var _btn_sanctuary: Button = $Panel/VBox/ActionsGrid/SanctuaryButton
+@onready var _btn_rift: Button = $Panel/VBox/ActionsGrid/RiftButton
+@onready var _btn_report: Button = $Panel/VBox/SaveReportButton
+
+
+func _ready() -> void:
+	visible = false
+	GameState.is_qa_open = false
+	_populate_categories()
+	EventBus.qa_toggled.connect(_on_qa_toggled)
+	_btn_heal.pressed.connect(_on_heal_pressed)
+	_btn_frag.pressed.connect(_on_fragments_pressed)
+	_btn_sanctuary.pressed.connect(_on_go_sanctuary_pressed)
+	_btn_rift.pressed.connect(_on_go_rift_pressed)
+	_btn_report.pressed.connect(_on_save_report_pressed)
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		_refresh_stats()
+
+
+func _populate_categories() -> void:
+	_category_opt.clear()
+	_category_opt.add_item("Gameplay")
+	_category_opt.add_item("Visual")
+	_category_opt.add_item("Audio")
+	_category_opt.add_item("Colision")
+	_category_opt.add_item("UI")
+
+
+func _on_qa_toggled() -> void:
+	visible = not visible
+	GameState.is_qa_open = visible
+	if visible:
+		_status_label.text = ""
+		_refresh_stats()
+
+
+func _refresh_stats() -> void:
+	var ps: PlayerState = GameState.player_state
+	var scene_name: String = SceneRouter.current_scene_path.get_file()
+	_scene_label.text = "Escena: %s" % (scene_name if not scene_name.is_empty() else "-")
+	_fps_label.text = "FPS: %d" % Engine.get_frames_per_second()
+
+	var player: Node2D = _find_player()
+	if player != null:
+		_pos_label.text = "San: (%.0f, %.0f)" % [player.global_position.x, player.global_position.y]
+	else:
+		_pos_label.text = "San: (-, -)"
+
+	_stats_label.text = "HP: %d/%d | Ki: %d/%d | Frag: %d" % [
+		ps.hp, ps.max_hp, int(round(ps.ki)), int(round(ps.max_ki)), ps.fragments
+	]
+
+
+func _find_player() -> Node2D:
+	var players: Array[Node] = get_tree().get_nodes_in_group("player")
+	if players.is_empty():
+		return null
+	return players[0] as Node2D
+
+
+func _on_heal_pressed() -> void:
+	GameState.player_state.reset_vitals()
+	_status_label.text = "HP/Ki restaurados al 100%"
+
+
+func _on_fragments_pressed() -> void:
+	GameState.player_state.add_fragments(50)
+	_status_label.text = "+50 fragmentos agregados"
+
+
+func _on_go_sanctuary_pressed() -> void:
+	visible = false
+	GameState.is_qa_open = false
+	SceneRouter.change_scene(SANCTUARY_SCENE)
+
+
+func _on_go_rift_pressed() -> void:
+	visible = false
+	GameState.is_qa_open = false
+	SceneRouter.change_scene(RIFT_SCENE)
+
+
+func _on_save_report_pressed() -> void:
+	var category: String = _category_opt.get_item_text(_category_opt.selected)
+	var note: String = _note_input.text.strip_edges()
+	var player: Node2D = _find_player()
+	var pos: Vector2 = player.global_position if player != null else Vector2.ZERO
+	var report: Dictionary = {
+		"timestamp": Time.get_datetime_string_from_system(true, false) + "Z",
+		"scene": SceneRouter.current_scene_path,
+		"category": category,
+		"note": note,
+		"player_pos": [snappedf(pos.x, 0.1), snappedf(pos.y, 0.1)],
+		"hp": GameState.player_state.hp,
+		"ki": int(round(GameState.player_state.ki)),
+		"fragments": GameState.player_state.fragments
+	}
+
+	var ok: bool = _append_jsonl(report)
+	if ok:
+		_note_input.text = ""
+		_status_label.text = "Reporte guardado en qa_reports.jsonl"
+		_notify_supabase_async(report)
+	else:
+		_status_label.text = "Error al guardar reporte"
+
+
+func _append_jsonl(payload: Dictionary) -> bool:
+	var file: FileAccess = null
+	if FileAccess.file_exists(REPORT_LOG_PATH):
+		file = FileAccess.open(REPORT_LOG_PATH, FileAccess.READ_WRITE)
+		if file != null:
+			file.seek_end()
+	else:
+		file = FileAccess.open(REPORT_LOG_PATH, FileAccess.WRITE)
+
+	if file == null:
+		return false
+
+	file.store_line(JSON.stringify(payload))
+	file.close()
+	return true
+
+
+func _notify_supabase_async(report: Dictionary) -> void:
+	if SupabaseClient == null or not SupabaseClient.is_configured():
+		return
+	if SupabaseClient.has_method("submit_qa_report_async"):
+		SupabaseClient.call_deferred("submit_qa_report_async", report)

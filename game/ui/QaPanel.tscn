@@ -1,0 +1,122 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/qa_panel.gd" id="1_qa_panel"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qa"]
+bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.054902, 0.454902, 0.564706, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 20.0
+content_margin_top = 18.0
+content_margin_right = 20.0
+content_margin_bottom = 18.0
+
+[node name="QaPanel" type="Control"]
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_qa_panel")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -460.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 480.0
+grow_horizontal = 0
+theme_override_styles/panel = SubResource("StyleBoxFlat_qa")
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="TitleLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 22
+text = "CONSOLA QA [F9]"
+
+[node name="SceneLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Escena: -"
+
+[node name="FpsLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "FPS: 0"
+
+[node name="PosLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "San: (0, 0)"
+
+[node name="StatsLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "HP: 100/100 | Ki: 100/100 | Frag: 0"
+
+[node name="ActionsGrid" type="GridContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="HealButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Curar 100%"
+
+[node name="FragmentsButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "+50 Fragmentos"
+
+[node name="SanctuaryButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ir a Santuario"
+
+[node name="RiftButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ir a Grieta"
+
+[node name="ReportHeader" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 18
+text = "Reportar Bug"
+
+[node name="CategoryOption" type="OptionButton" parent="Panel/VBox"]
+layout_mode = 2
+
+[node name="NoteInput" type="LineEdit" parent="Panel/VBox"]
+layout_mode = 2
+placeholder_text = "Describe el problema..."
+
+[node name="SaveReportButton" type="Button" parent="Panel/VBox"]
+layout_mode = 2
+text = "Guardar Reporte"
+
+[node name="StatusLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.9, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = ""
+autowrap_mode = 2
