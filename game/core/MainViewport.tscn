@@ -35,6 +35,8 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.0431373, 0.0431373, 0.0705882, 1)
 
+[node name="WorldRoot" type="Node2D" parent="PixelWorldContainer/PixelWorldViewport"]
+
 [node name="HDInterfaceLayer" type="CanvasLayer" parent="."]
 layer = 10
 
@@ -59,3 +61,13 @@ modulate = Color(0.75, 0.78, 0.85, 0.85)
 layout_mode = 2
 text = "Pulsa F9 para probar señal QA"
 horizontal_alignment = 1
+
+[node name="FadeOverlay" type="ColorRect" parent="HDInterfaceLayer"]
+modulate = Color(1, 1, 1, 0)
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.0431373, 0.0431373, 0.0705882, 1)
