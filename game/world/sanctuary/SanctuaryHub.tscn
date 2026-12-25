@@ -114,6 +114,37 @@ script = ExtResource("3_interact")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RiftPortal/InteractZone"]
 shape = SubResource("RectangleShape2D_portal")
 
+[node name="BossTrophy" type="Node2D" parent="."]
+visible = false
+position = Vector2(192, 196)
+
+[node name="Pedestal" type="Polygon2D" parent="BossTrophy"]
+color = Color(0.14, 0.14, 0.22, 1)
+polygon = PackedVector2Array(-10, -4, 10, -4, 12, 10, -12, 10)
+
+[node name="Crystal" type="Polygon2D" parent="BossTrophy"]
+color = Color(1, 0.164706, 0.521569, 1)
+polygon = PackedVector2Array(0, -16, 6, -7, 0, 2, -6, -7)
+
+[node name="Label" type="Label" parent="BossTrophy"]
+offset_left = -36.0
+offset_top = -32.0
+offset_right = 60.0
+offset_bottom = -16.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(1, 0.45, 0.72, 1)
+theme_override_font_sizes/font_size = 11
+text = "Re-duelo Jefe 01"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="BossTrophy"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BossTrophy/InteractZone"]
+shape = SubResource("CircleShape2D_spot")
+
 [node name="PlayerTopDown" parent="." instance=ExtResource("2_player")]
 
 [node name="Camera2D" type="Camera2D" parent="PlayerTopDown"]

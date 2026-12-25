@@ -102,6 +102,24 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Ir a Jefe 01"
 
+[node name="ResetBossButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reiniciar Progreso Jefe 01"
+
+[node name="FlagsLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
+theme_override_font_sizes/font_size = 14
+text = "Flags: -"
+autowrap_mode = 2
+
+[node name="TelemetryLabel" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.95, 0.85, 1)
+theme_override_font_sizes/font_size = 14
+text = "Telemetría: pendiente"
+
 [node name="ReportHeader" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)

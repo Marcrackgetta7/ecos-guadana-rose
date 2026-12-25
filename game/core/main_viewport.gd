@@ -10,6 +10,7 @@ func _ready() -> void:
 	var slash_ok: bool = AudioManager.verify_sfx_loaded(&"sfx_melee_slash")
 	print("[BOOT] MainViewport Dual-Viewport listo")
 	print("[AUDIO] sfx_melee_slash loaded=%s" % str(slash_ok))
+	SupabaseClient.call_deferred("fetch_feature_flags")
 
 
 func _unhandled_input(event: InputEvent) -> void:

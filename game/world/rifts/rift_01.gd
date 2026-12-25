@@ -55,9 +55,11 @@ var _enemies_alive: int = 0
 var _rift_cleared: bool = false
 var _chest_opened: bool = false
 var _portal_unlocked: bool = false
+var _run_start_msec: int = 0
 
 
 func _ready() -> void:
+	_run_start_msec = Time.get_ticks_msec()
 	var tileset: TileSet = _build_tileset()
 	_ground_layer.tile_set = tileset
 	_walls_layer.tile_set = tileset
@@ -233,6 +235,15 @@ func _on_rift_cleared() -> void:
 	_boss_portal.visible = true
 	_boss_portal_zone.set_deferred("monitorable", true)
 	_boss_portal_zone.set_deferred("monitoring", true)
+
+	var duration_sec: int = int(maxf(1.0, float(Time.get_ticks_msec() - _run_start_msec) / 1000.0))
+	SupabaseClient.call_deferred("submit_telemetry_run", {
+		"biome_id": "rift_01",
+		"rift_seed": "rift_01_static",
+		"duration_seconds": duration_sec,
+		"victory": true,
+		"boss_name": ""
+	})
 
 
 func _on_chest_interacted(_interactor: Node2D) -> void:

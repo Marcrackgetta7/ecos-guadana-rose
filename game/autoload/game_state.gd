@@ -11,6 +11,15 @@ var current_profile_id: String = "san_betatester_01"
 var current_scene_path: String = ""
 var player_state: PlayerStateScript = PlayerStateScript.new()
 var sanctuary_placed_props: Array[Dictionary] = []
+var story_flags: Dictionary = {
+	"prologue_completed": false,
+	"portal_1_repaired": false,
+	"boss_1_defeated": false,
+	"valentine_letter_read": false,
+	"east_wing_chest_opened": false
+}
+var feature_flags: Dictionary = {}
+var last_telemetry_status: String = "pendiente"
 
 
 func set_paused(paused: bool) -> void:
@@ -22,10 +31,22 @@ func is_gameplay_blocked() -> bool:
 	return is_paused or is_dialogue_open or is_qa_open or is_on_title
 
 
+func is_boss_1_defeated() -> bool:
+	return bool(story_flags.get("boss_1_defeated", false))
+
+
+func set_boss_1_defeated(defeated: bool) -> void:
+	story_flags["boss_1_defeated"] = defeated
+
+
 func load_from_save_dict(save_data: Dictionary) -> void:
 	var ps_data: Variant = save_data.get("player_state", {})
 	if ps_data is Dictionary:
 		player_state.from_dict(ps_data as Dictionary)
+	var flags_data: Variant = save_data.get("story_flags", {})
+	if flags_data is Dictionary:
+		for key_variant: Variant in (flags_data as Dictionary).keys():
+			story_flags[key_variant] = (flags_data as Dictionary)[key_variant]
 	sanctuary_placed_props.clear()
 	var grid_data: Variant = save_data.get("sanctuary_grid", {})
 	if grid_data is Dictionary:
@@ -47,6 +68,11 @@ func build_save_dict() -> Dictionary:
 	ps_dict["has_dash_exec"] = player_state.has_dash_exec
 	data["player_state"] = ps_dict
 
+	var flags_dict: Dictionary = data.get("story_flags", {}) as Dictionary
+	for key_variant: Variant in story_flags.keys():
+		flags_dict[key_variant] = story_flags[key_variant]
+	data["story_flags"] = flags_dict
+
 	var grid_dict: Dictionary = data.get("sanctuary_grid", {}) as Dictionary
 	grid_dict["placed_tiles"] = sanctuary_placed_props.duplicate(true)
 	data["sanctuary_grid"] = grid_dict
@@ -61,3 +87,10 @@ func reset_session() -> void:
 	current_scene_path = ""
 	player_state = PlayerStateScript.new()
 	sanctuary_placed_props.clear()
+	story_flags = {
+		"prologue_completed": false,
+		"portal_1_repaired": false,
+		"boss_1_defeated": false,
+		"valentine_letter_read": false,
+		"east_wing_chest_opened": false
+	}

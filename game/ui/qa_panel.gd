@@ -18,6 +18,9 @@ const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 @onready var _btn_sanctuary: Button = $Panel/VBox/ActionsGrid/SanctuaryButton
 @onready var _btn_rift: Button = $Panel/VBox/ActionsGrid/RiftButton
 @onready var _btn_boss: Button = $Panel/VBox/ActionsGrid/BossButton
+@onready var _btn_reset_boss: Button = $Panel/VBox/ActionsGrid/ResetBossButton
+@onready var _flags_label: Label = $Panel/VBox/FlagsLabel
+@onready var _telemetry_label: Label = $Panel/VBox/TelemetryLabel
 @onready var _btn_report: Button = $Panel/VBox/SaveReportButton
 
 
@@ -32,6 +35,7 @@ func _ready() -> void:
 	_btn_sanctuary.pressed.connect(_on_go_sanctuary_pressed)
 	_btn_rift.pressed.connect(_on_go_rift_pressed)
 	_btn_boss.pressed.connect(_on_go_boss_pressed)
+	_btn_reset_boss.pressed.connect(_on_reset_boss_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -78,6 +82,22 @@ func _refresh_stats() -> void:
 	_stats_label.text = "HP: %d/%d | Ki: %d/%d | Frag: %d" % [
 		ps.hp, ps.max_hp, int(round(ps.ki)), int(round(ps.max_ki)), ps.fragments
 	]
+	_flags_label.text = "Flags (%d): %s | boss_1=%s" % [
+		GameState.feature_flags.size(),
+		_format_flags(),
+		str(GameState.is_boss_1_defeated())
+	]
+	_telemetry_label.text = "Telemetría: %s" % GameState.last_telemetry_status
+
+
+func _format_flags() -> String:
+	if GameState.feature_flags.is_empty():
+		return "offline"
+	var active: Array[String] = []
+	for key_variant: Variant in GameState.feature_flags.keys():
+		if bool(GameState.feature_flags[key_variant]):
+			active.append(str(key_variant))
+	return ", ".join(active) if not active.is_empty() else "ninguno"
 
 
 func _find_player() -> Node2D:
@@ -113,6 +133,12 @@ func _on_go_boss_pressed() -> void:
 	visible = false
 	GameState.is_qa_open = false
 	SceneRouter.change_scene(BOSS_SCENE)
+
+
+func _on_reset_boss_pressed() -> void:
+	GameState.set_boss_1_defeated(false)
+	SaveManager.save_game(GameState.build_save_dict())
+	_status_label.text = "Progreso de Jefe 01 reiniciado"
 
 
 func _on_save_report_pressed() -> void:

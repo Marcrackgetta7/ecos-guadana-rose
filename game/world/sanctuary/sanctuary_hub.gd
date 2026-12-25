@@ -6,6 +6,7 @@ const DECOR_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tileset
 const MARCE_IDLE_TEX: Texture2D = preload("res://assets/sprites/greybox/marce_blue/idle.png")
 const LOCALIZATION_PATH: String = "res://data/localization/es_san.json"
 const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
+const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
 const ROOM_WIDTH: int = 24
@@ -26,6 +27,8 @@ const WALL_TILE_COORDS: Array[Vector2i] = [Vector2i(4, 1), Vector2i(5, 1), Vecto
 @onready var _marce_zone: Area2D = $MarceNpc/InteractZone
 @onready var _save_zone: Area2D = $SaveTerminal/InteractZone
 @onready var _portal_zone: Area2D = $RiftPortal/InteractZone
+@onready var _boss_trophy: Node2D = $BossTrophy
+@onready var _boss_trophy_zone: Area2D = $BossTrophy/InteractZone
 
 
 func _ready() -> void:
@@ -121,6 +124,11 @@ func _connect_interactables() -> void:
 	_marce_zone.connect("interacted", _on_marce_interacted)
 	_save_zone.connect("interacted", _on_save_interacted)
 	_portal_zone.connect("interacted", _on_rift_portal_interacted)
+	_boss_trophy_zone.connect("interacted", _on_boss_trophy_interacted)
+	var unlocked: bool = GameState.is_boss_1_defeated()
+	_boss_trophy.visible = unlocked
+	_boss_trophy_zone.set_deferred("monitoring", unlocked)
+	_boss_trophy_zone.set_deferred("monitorable", unlocked)
 
 
 func _place_player_and_camera() -> void:
@@ -167,3 +175,10 @@ func _on_save_interacted(_interactor: Node2D) -> void:
 func _on_rift_portal_interacted(_interactor: Node2D) -> void:
 	AudioManager.play_sfx(&"sfx_ui_confirm")
 	SceneRouter.change_scene(RIFT_SCENE)
+
+
+func _on_boss_trophy_interacted(_interactor: Node2D) -> void:
+	if not GameState.is_boss_1_defeated():
+		return
+	AudioManager.play_sfx(&"sfx_ui_confirm")
+	SceneRouter.change_scene(BOSS_SCENE)

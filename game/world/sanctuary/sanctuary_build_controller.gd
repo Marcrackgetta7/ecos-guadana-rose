@@ -1,9 +1,6 @@
 extends Node2D
 
-const TORCH_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/objects/Torch.png")
-const CHEST_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/objects/Chest_Closed.png")
-const POTION_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/objects/PotionL_Purple.png")
-
+const CATALOG_PATH: String = "res://data/sanctuary_build_catalog.json"
 const TILE_SIZE: int = 16
 const COLOR_VALID: Color = Color(0.0, 0.898039, 1.0, 0.85)
 const COLOR_INVALID: Color = Color(0.901961, 0.223529, 0.337255, 0.85)
@@ -18,6 +15,7 @@ var _player: Node2D = null
 var _props_root: Node2D = null
 var _cursor: Line2D = null
 var _catalog: Dictionary = {}
+var _item_order: Array[StringName] = []
 var _placed_nodes: Dictionary = {}
 var _selected_id: StringName = &"torch"
 var _is_active: bool = false
@@ -27,7 +25,7 @@ var _hovered_cell: Vector2i = Vector2i.ZERO
 func _ready() -> void:
 	_walls_layer = get_node_or_null(walls_layer_path) as TileMapLayer
 	_player = get_node_or_null(player_path) as Node2D
-	_init_catalog()
+	_load_catalog()
 	_props_root = Node2D.new()
 	_props_root.name = "PlacedProps"
 	add_child(_props_root)
@@ -55,12 +53,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_ev: InputEventKey = event as InputEventKey
-		if key_ev.physical_keycode == KEY_1:
-			_select_item(&"torch")
-		elif key_ev.physical_keycode == KEY_2:
-			_select_item(&"chest")
-		elif key_ev.physical_keycode == KEY_3:
-			_select_item(&"potion_decor")
+		var idx: int = key_ev.physical_keycode - KEY_1
+		if idx >= 0 and idx < _item_order.size():
+			_select_item(_item_order[idx])
 
 	if event is InputEventMouseButton and event.pressed:
 		var mouse_ev: InputEventMouseButton = event as InputEventMouseButton
@@ -83,12 +78,44 @@ func _process(_delta: float) -> void:
 	_cursor.default_color = COLOR_VALID if _can_place_at(_hovered_cell, _selected_id) else COLOR_INVALID
 
 
-func _init_catalog() -> void:
-	_catalog = {
-		&"torch": {"cost": 5, "tex": _make_atlas(TORCH_TEX, Rect2(0, 0, 16, 16))},
-		&"chest": {"cost": 10, "tex": _make_atlas(CHEST_TEX, Rect2(0, 16, 16, 16))},
-		&"potion_decor": {"cost": 5, "tex": _make_atlas(POTION_TEX, Rect2(0, 0, 16, 16))}
-	}
+func _load_catalog() -> void:
+	_catalog.clear()
+	_item_order.clear()
+	if not FileAccess.file_exists(CATALOG_PATH):
+		push_warning("[BUILD] Catalogo no encontrado: %s" % CATALOG_PATH)
+		return
+	var file: FileAccess = FileAccess.open(CATALOG_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var json: JSON = JSON.new()
+	if json.parse(file.get_as_text()) != OK or not (json.data is Dictionary):
+		file.close()
+		return
+	file.close()
+
+	var items: Variant = (json.data as Dictionary).get("items", [])
+	if not (items is Array):
+		return
+	for raw: Variant in items as Array:
+		if not (raw is Dictionary):
+			continue
+		var entry: Dictionary = raw as Dictionary
+		var item_id: StringName = StringName(str(entry.get("id", "")))
+		var tex_path: String = str(entry.get("texture", ""))
+		if item_id.is_empty() or not ResourceLoader.exists(tex_path):
+			continue
+		var tex: Texture2D = ResourceLoader.load(tex_path) as Texture2D
+		var reg: Array = entry.get("region", [0, 0, 16, 16]) as Array
+		var rect: Rect2 = Rect2(float(reg[0]), float(reg[1]), float(reg[2]), float(reg[3]))
+		_catalog[item_id] = {
+			"cost": int(entry.get("cost", 5)),
+			"label": str(entry.get("label", String(item_id))),
+			"tex": _make_atlas(tex, rect)
+		}
+		_item_order.append(item_id)
+	if not _item_order.is_empty():
+		_selected_id = _item_order[0]
+	print("[BUILD] Catalogo cargado (%d items)" % _item_order.size())
 
 
 func _make_atlas(sheet: Texture2D, region: Rect2) -> AtlasTexture:
@@ -165,13 +192,8 @@ func _try_place(cell: Vector2i) -> void:
 	EventBus.player_fragments_changed.emit(GameState.player_state.fragments)
 	_spawn_prop_node(cell, _selected_id)
 	GameState.sanctuary_placed_props.append({
-		"id": String(_selected_id),
-		"item_id": String(_selected_id),
-		"cell_x": cell.x,
-		"cell_y": cell.y,
-		"x": cell.x,
-		"y": cell.y,
-		"layer": "decor"
+		"id": String(_selected_id), "item_id": String(_selected_id),
+		"cell_x": cell.x, "cell_y": cell.y, "x": cell.x, "y": cell.y, "layer": "decor"
 	})
 	AudioManager.play_sfx(&"sfx_build_place")
 
@@ -186,12 +208,10 @@ func _try_remove(cell: Vector2i) -> void:
 	if is_instance_valid(sprite):
 		sprite.queue_free()
 	_placed_nodes.erase(key)
-
 	for i: int in range(GameState.sanctuary_placed_props.size() - 1, -1, -1):
 		var rec: Dictionary = GameState.sanctuary_placed_props[i]
 		if int(rec.get("cell_x", rec.get("x", -1))) == cell.x and int(rec.get("cell_y", rec.get("y", -1))) == cell.y:
 			GameState.sanctuary_placed_props.remove_at(i)
-
 	if _catalog.has(item_id):
 		GameState.player_state.add_fragments(int(_catalog[item_id]["cost"]))
 	AudioManager.play_sfx(&"sfx_build_clear")
@@ -210,7 +230,10 @@ func _spawn_prop_node(cell: Vector2i, item_id: StringName) -> void:
 
 func _restore_saved_props() -> void:
 	for rec: Dictionary in GameState.sanctuary_placed_props:
-		var item_id: StringName = StringName(str(rec.get("id", rec.get("item_id", ""))))
+		var raw_id: String = str(rec.get("id", rec.get("item_id", "")))
+		if raw_id == "potion_decor":
+			raw_id = "potion_purple"
+		var item_id: StringName = StringName(raw_id)
 		var cx: int = int(rec.get("cell_x", rec.get("x", -1)))
 		var cy: int = int(rec.get("cell_y", rec.get("y", -1)))
 		if cx >= 0 and cy >= 0 and _catalog.has(item_id):

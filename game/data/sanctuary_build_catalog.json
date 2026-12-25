@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "items": [
+    {
+      "id": "torch",
+      "label": "Antorcha",
+      "cost": 5,
+      "texture": "res://assets/tilesets/mini_dungeon/objects/Torch.png",
+      "region": [0, 0, 16, 16]
+    },
+    {
+      "id": "chest",
+      "label": "Cofre",
+      "cost": 10,
+      "texture": "res://assets/tilesets/mini_dungeon/objects/Chest_Closed.png",
+      "region": [0, 16, 16, 16]
+    },
+    {
+      "id": "potion_purple",
+      "label": "Poción M.",
+      "cost": 5,
+      "texture": "res://assets/tilesets/mini_dungeon/objects/PotionL_Purple.png",
+      "region": [0, 0, 16, 16]
+    },
+    {
+      "id": "potion_red",
+      "label": "Poción R.",
+      "cost": 5,
+      "texture": "res://assets/tilesets/mini_dungeon/objects/PotionL_Red.png",
+      "region": [0, 0, 16, 16]
+    },
+    {
+      "id": "lever",
+      "label": "Palanca",
+      "cost": 8,
+      "texture": "res://assets/tilesets/mini_dungeon/objects/Lever.png",
+      "region": [0, 0, 16, 16]
+    },
+    {
+      "id": "trapdoor",
+      "label": "Trampilla",
+      "cost": 12,
+      "texture": "res://assets/tilesets/mini_dungeon/objects/Trapdoor.png",
+      "region": [0, 16, 16, 16]
+    }
+  ]
+}

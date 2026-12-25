@@ -1,18 +1,57 @@
 extends Control
 
-@onready var _btn_torch: Button = $BottomAnchor/Panel/HBox/TorchButton
-@onready var _btn_chest: Button = $BottomAnchor/Panel/HBox/ChestButton
-@onready var _btn_potion: Button = $BottomAnchor/Panel/HBox/PotionButton
+const CATALOG_PATH: String = "res://data/sanctuary_build_catalog.json"
+
+@onready var _buttons_row: HBoxContainer = $BottomAnchor/Panel/HBox/ItemsContainer
+
+var _buttons: Dictionary = {}
+var _selected_id: StringName = &"torch"
 
 
 func _ready() -> void:
 	visible = false
+	_populate_buttons()
 	EventBus.build_mode_changed.connect(_on_build_mode_changed)
 	EventBus.build_item_selected.connect(_on_item_selected)
-	_btn_torch.pressed.connect(_select_item.bind(&"torch"))
-	_btn_chest.pressed.connect(_select_item.bind(&"chest"))
-	_btn_potion.pressed.connect(_select_item.bind(&"potion_decor"))
-	_highlight(&"torch")
+	_highlight(_selected_id)
+
+
+func _populate_buttons() -> void:
+	for child: Node in _buttons_row.get_children():
+		child.queue_free()
+	_buttons.clear()
+	if not FileAccess.file_exists(CATALOG_PATH):
+		return
+	var file: FileAccess = FileAccess.open(CATALOG_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var json: JSON = JSON.new()
+	if json.parse(file.get_as_text()) != OK or not (json.data is Dictionary):
+		file.close()
+		return
+	file.close()
+
+	var items: Variant = (json.data as Dictionary).get("items", [])
+	if not (items is Array):
+		return
+	var index: int = 1
+	for raw: Variant in items as Array:
+		if not (raw is Dictionary):
+			continue
+		var entry: Dictionary = raw as Dictionary
+		var item_id: StringName = StringName(str(entry.get("id", "")))
+		var label_text: String = str(entry.get("label", String(item_id)))
+		var cost: int = int(entry.get("cost", 5))
+		var btn: Button = Button.new()
+		btn.custom_minimum_size = Vector2(146, 42)
+		btn.add_theme_font_size_override("font_size", 16)
+		btn.text = "[%d] %s (%d)" % [index, label_text, cost]
+		btn.pressed.connect(_select_item.bind(item_id))
+		_buttons_row.add_child(btn)
+		_buttons[item_id] = btn
+		if index == 1:
+			_selected_id = item_id
+		index += 1
 
 
 func _on_build_mode_changed(is_active: bool) -> void:
@@ -25,10 +64,11 @@ func _select_item(item_id: StringName) -> void:
 
 
 func _on_item_selected(item_id: StringName) -> void:
+	_selected_id = item_id
 	_highlight(item_id)
 
 
 func _highlight(item_id: StringName) -> void:
-	_btn_torch.modulate = Color(0.0, 0.9, 1.0, 1.0) if item_id == &"torch" else Color.WHITE
-	_btn_chest.modulate = Color(0.0, 0.9, 1.0, 1.0) if item_id == &"chest" else Color.WHITE
-	_btn_potion.modulate = Color(0.0, 0.9, 1.0, 1.0) if item_id == &"potion_decor" else Color.WHITE
+	for key_variant: Variant in _buttons.keys():
+		var btn: Button = _buttons[key_variant] as Button
+		btn.modulate = Color(0.0, 0.9, 1.0, 1.0) if key_variant == item_id else Color.WHITE

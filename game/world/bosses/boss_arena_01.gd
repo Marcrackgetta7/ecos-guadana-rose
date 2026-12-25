@@ -20,8 +20,11 @@ const ONEWAY_TILE: Vector2i = Vector2i(5, 4)
 @onready var _portal_root: Node2D = $ReturnPortal
 @onready var _portal_zone: Area2D = $ReturnPortal/InteractZone
 
+var _run_start_msec: int = 0
+
 
 func _ready() -> void:
+	_run_start_msec = Time.get_ticks_msec()
 	var tileset: TileSet = _build_tileset()
 	_solid_layer.tile_set = tileset
 	_oneway_layer.tile_set = tileset
@@ -111,8 +114,18 @@ func _setup_camera_and_portal() -> void:
 	_portal_zone.connect("interacted", _on_return_portal_interacted)
 
 
-func _on_boss_defeated(_boss_name: String) -> void:
+func _on_boss_defeated(boss_name: String) -> void:
 	EventBus.hud_toast_requested.emit("¡Eco de la Guadaña Rosé derrotado!")
+	GameState.set_boss_1_defeated(true)
+	SaveManager.save_game(GameState.build_save_dict())
+	var duration_sec: int = int(maxf(1.0, float(Time.get_ticks_msec() - _run_start_msec) / 1000.0))
+	SupabaseClient.call_deferred("submit_telemetry_run", {
+		"biome_id": "boss_arena_01",
+		"rift_seed": "boss_01",
+		"duration_seconds": duration_sec,
+		"victory": true,
+		"boss_name": boss_name
+	})
 	_portal_root.visible = true
 	_portal_zone.set_deferred("monitoring", true)
 	_portal_zone.set_deferred("monitorable", true)
