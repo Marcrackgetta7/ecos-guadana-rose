@@ -5,7 +5,7 @@ const WALLS_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tileset
 const DECOR_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Decor.png")
 const MARCE_IDLE_TEX: Texture2D = preload("res://assets/sprites/greybox/marce_blue/idle.png")
 const LOCALIZATION_PATH: String = "res://data/localization/es_san.json"
-const RIFT_SCENE: String = "res://world/test_arena/TestArenaTopDown.tscn"
+const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
 
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
 const ROOM_WIDTH: int = 24

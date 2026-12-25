@@ -22,6 +22,7 @@ const FRAGMENT_REWARD: int = 5
 
 @export var max_hp: int = 50
 @export var contact_damage: int = 15
+@export var fragment_reward: int = 5
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
@@ -35,6 +36,7 @@ var _state: EnemyState = EnemyState.IDLE
 var _facing: Vector2 = Vector2.DOWN
 var _hurt_timer: float = 0.0
 var _knockback_velocity: Vector2 = Vector2.ZERO
+var _base_modulate: Color = Color.WHITE
 
 
 func _ready() -> void:
@@ -42,8 +44,20 @@ func _ready() -> void:
 	_hp = max_hp
 	_sprite.sprite_frames = _build_sprite_frames()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.modulate = _base_modulate
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_play_directional(&"idle")
+
+
+func configure_as_elite() -> void:
+	max_hp = 90
+	_hp = max_hp
+	contact_damage = 20
+	fragment_reward = 15
+	scale = Vector2(1.15, 1.15)
+	_base_modulate = Color(1.0, 0.164706, 0.521569, 1.0) # #FF2A85
+	if _sprite != null:
+		_sprite.modulate = _base_modulate
 
 
 func _physics_process(delta: float) -> void:
@@ -56,7 +70,7 @@ func _physics_process(delta: float) -> void:
 			velocity = _knockback_velocity
 			move_and_slide()
 			if _hurt_timer <= 0.0:
-				_sprite.modulate = Color.WHITE
+				_sprite.modulate = _base_modulate
 				_state = EnemyState.IDLE
 		EnemyState.IDLE, EnemyState.CHASE:
 			var player: Node2D = _find_player()
@@ -99,7 +113,7 @@ func get_contact_damage() -> int:
 func _die() -> void:
 	_state = EnemyState.DEAD
 	velocity = Vector2.ZERO
-	_sprite.modulate = Color.WHITE
+	_sprite.modulate = _base_modulate
 	_body_shape.set_deferred("disabled", true)
 	_hurtbox.set_deferred("monitoring", false)
 	_hurtbox.set_deferred("monitorable", false)
@@ -108,7 +122,7 @@ func _die() -> void:
 	_hitbox.set_deferred("monitorable", false)
 	_hitbox_shape.set_deferred("disabled", true)
 
-	GameState.player_state.add_fragments(FRAGMENT_REWARD)
+	GameState.player_state.add_fragments(fragment_reward)
 	EventBus.enemy_defeated.emit(global_position)
 	_play_directional(&"death")
 

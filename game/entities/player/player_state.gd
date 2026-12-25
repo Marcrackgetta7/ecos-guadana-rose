@@ -16,6 +16,13 @@ func apply_damage(amount: int) -> void:
 	EventBus.player_hp_changed.emit(hp, max_hp)
 
 
+func heal(amount: int) -> void:
+	if amount <= 0:
+		return
+	hp = clampi(hp + amount, 0, max_hp)
+	EventBus.player_hp_changed.emit(hp, max_hp)
+
+
 func consume_ki(amount: float) -> bool:
 	if amount <= 0.0:
 		return true

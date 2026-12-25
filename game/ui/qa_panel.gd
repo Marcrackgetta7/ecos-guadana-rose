@@ -2,7 +2,7 @@ extends Control
 
 const REPORT_LOG_PATH: String = "user://qa_reports.jsonl"
 const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
-const RIFT_SCENE: String = "res://world/test_arena/TestArenaTopDown.tscn"
+const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
 
 @onready var _scene_label: Label = $Panel/VBox/SceneLabel
 @onready var _fps_label: Label = $Panel/VBox/FpsLabel
@@ -151,5 +151,4 @@ func _append_jsonl(payload: Dictionary) -> bool:
 func _notify_supabase_async(report: Dictionary) -> void:
 	if SupabaseClient == null or not SupabaseClient.is_configured():
 		return
-	if SupabaseClient.has_method("submit_qa_report_async"):
-		SupabaseClient.call_deferred("submit_qa_report_async", report)
+	SupabaseClient.call_deferred("submit_qa_report", report)

@@ -131,5 +131,4 @@ func _deep_merge(target: Dictionary, source: Dictionary) -> void:
 func _trigger_cloud_sync_async(payload: Dictionary) -> void:
 	if SupabaseClient == null or not SupabaseClient.is_configured():
 		return
-	if SupabaseClient.has_method("upload_save_async"):
-		SupabaseClient.call_deferred("upload_save_async", payload)
+	SupabaseClient.call_deferred("sync_save", payload)

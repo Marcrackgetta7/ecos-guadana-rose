@@ -5,6 +5,12 @@ extends Control
 @onready var _ki_bar: ProgressBar = $Margin/Panel/VBox/KiRow/KiBar
 @onready var _ki_value: Label = $Margin/Panel/VBox/KiRow/KiValue
 @onready var _fragments_value: Label = $Margin/Panel/VBox/FragmentsRow/FragmentsValue
+@onready var _wave_badge: PanelContainer = $WaveAnchor/WaveBadge
+@onready var _wave_label: Label = $WaveAnchor/WaveBadge/WaveLabel
+@onready var _toast_panel: PanelContainer = $ToastAnchor/ToastPanel
+@onready var _toast_label: Label = $ToastAnchor/ToastPanel/ToastLabel
+
+var _toast_tween: Tween = null
 
 
 func _ready() -> void:
@@ -12,6 +18,13 @@ func _ready() -> void:
 	EventBus.player_ki_changed.connect(_on_ki_changed)
 	EventBus.player_fragments_changed.connect(_on_fragments_changed)
 	EventBus.hud_visibility_requested.connect(_on_visibility_requested)
+	EventBus.rift_wave_changed.connect(_on_rift_wave_changed)
+	EventBus.hud_toast_requested.connect(_on_hud_toast_requested)
+	EventBus.scene_changed.connect(_on_scene_changed)
+
+	_wave_badge.visible = false
+	_toast_panel.visible = false
+	_toast_panel.modulate.a = 0.0
 
 	var ps: PlayerState = GameState.player_state
 	_on_hp_changed(ps.hp, ps.max_hp)
@@ -21,6 +34,35 @@ func _ready() -> void:
 
 func _on_visibility_requested(should_show: bool) -> void:
 	visible = should_show
+
+
+func _on_scene_changed(scene_path: String) -> void:
+	if not scene_path.contains("/rifts/"):
+		_wave_badge.visible = false
+
+
+func _on_rift_wave_changed(wave: int, total_waves: int, enemies_left: int) -> void:
+	if wave <= 0:
+		_wave_badge.visible = false
+		return
+	_wave_badge.visible = true
+	_wave_label.text = "Oleada %d/%d · Enemigos: %d" % [wave, total_waves, enemies_left]
+
+
+func _on_hud_toast_requested(message: String) -> void:
+	if _toast_tween != null and _toast_tween.is_valid():
+		_toast_tween.kill()
+	_toast_label.text = message
+	_toast_panel.visible = true
+	_toast_panel.modulate.a = 1.0
+	_toast_tween = create_tween()
+	_toast_tween.tween_interval(1.8)
+	_toast_tween.tween_property(_toast_panel, "modulate:a", 0.0, 0.5)
+	_toast_tween.tween_callback(_hide_toast)
+
+
+func _hide_toast() -> void:
+	_toast_panel.visible = false
 
 
 func _on_hp_changed(current: int, max_hp: int) -> void:

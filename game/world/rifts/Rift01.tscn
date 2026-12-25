@@ -1,0 +1,86 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://world/rifts/rift_01.gd" id="1_rift"]
+[ext_resource type="PackedScene" path="res://entities/player/PlayerTopDown.tscn" id="2_player"]
+[ext_resource type="Script" path="res://world/interactables/interactable_spot.gd" id="3_interact"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
+size = Vector2(28, 28)
+
+[node name="Rift01" type="Node2D"]
+script = ExtResource("1_rift")
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="WallsLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="DecorLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+
+[node name="EnemiesRoot" type="Node2D" parent="."]
+
+[node name="RewardChest" type="Node2D" parent="."]
+visible = false
+position = Vector2(224, 136)
+
+[node name="Sprite2D" type="Sprite2D" parent="RewardChest"]
+texture_filter = 1
+
+[node name="Label" type="Label" parent="RewardChest"]
+offset_left = -28.0
+offset_top = -26.0
+offset_right = 46.0
+offset_bottom = -10.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 11
+text = "Cofre"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="RewardChest"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RewardChest/InteractZone"]
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="ReturnPortal" type="Node2D" parent="."]
+position = Vector2(224, 36)
+
+[node name="OuterRing" type="Polygon2D" parent="ReturnPortal"]
+color = Color(0.2, 0.2, 0.28, 0.6)
+polygon = PackedVector2Array(-12, -5, -7, -12, 7, -12, 12, -5, 12, 5, 7, 12, -7, 12, -12, 5)
+
+[node name="Core" type="Polygon2D" parent="ReturnPortal"]
+color = Color(0.3, 0.3, 0.4, 0.6)
+polygon = PackedVector2Array(-7, -3, -3, -7, 3, -7, 7, -3, 7, 3, 3, 7, -3, 7, -7, 3)
+
+[node name="Label" type="Label" parent="ReturnPortal"]
+offset_left = -46.0
+offset_top = -24.0
+offset_right = 76.0
+offset_bottom = -8.0
+scale = Vector2(0.75, 0.75)
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 11
+text = "Portal Sellado"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="ReturnPortal"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ReturnPortal/InteractZone"]
+shape = SubResource("RectangleShape2D_portal")
+
+[node name="PlayerTopDown" parent="." instance=ExtResource("2_player")]
+
+[node name="Camera2D" type="Camera2D" parent="PlayerTopDown"]
+enabled = true
+zoom = Vector2(1, 1)
+position_smoothing_enabled = true
+position_smoothing_speed = 8.0
