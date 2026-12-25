@@ -2,6 +2,7 @@ extends CharacterBody2D
 
 const IDLE_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/idle.png")
 const WALK_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/walk.png")
+const KI_BOLT_SCENE: PackedScene = preload("res://entities/projectiles/KiBolt.tscn")
 
 const FRAME_SIZE: Vector2i = Vector2i(32, 32)
 const MOVE_SPEED: float = 96.0
@@ -12,88 +13,212 @@ const DASH_SPEED: float = 240.0
 const DASH_DURATION: float = 0.16
 const DASH_COOLDOWN: float = 0.45
 
-const IDLE_FPS: float = 4.0
-const WALK_FPS: float = 8.0
+const MELEE_DAMAGE: int = 25
+const MELEE_KI_GAIN: float = 10.0
+const MELEE_DURATION: float = 0.12
+const MELEE_COOLDOWN: float = 0.30
+const MELEE_REACH: float = 14.0
+
+const KI_SHOT_COST: float = 15.0
+const KI_REGEN_PER_SEC: float = 6.0
+
+const HURT_INVULN_DURATION: float = 0.8
+const HURT_KNOCKBACK_DURATION: float = 0.14
+const HURT_KNOCKBACK_SPEED: float = 140.0
 
 @onready var _sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var _hurtbox: Area2D = $Hurtbox
 @onready var _hurtbox_shape: CollisionShape2D = $Hurtbox/CollisionShape2D
+@onready var _melee_hitbox: Area2D = $MeleeHitbox
+@onready var _melee_shape: CollisionShape2D = $MeleeHitbox/CollisionShape2D
+@onready var _slash_arc: Polygon2D = $MeleeHitbox/SlashArc
 
+var _spawn_position: Vector2 = Vector2.ZERO
 var _facing: Vector2 = Vector2.DOWN
 var _is_dashing: bool = false
 var _dash_timer: float = 0.0
 var _dash_cooldown: float = 0.0
 var _dash_direction: Vector2 = Vector2.DOWN
 
+var _melee_timer: float = 0.0
+var _melee_cooldown: float = 0.0
+var _melee_hit_ids: Dictionary = {}
+
+var _invuln_timer: float = 0.0
+var _knockback_timer: float = 0.0
+var _knockback_velocity: Vector2 = Vector2.ZERO
+
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	add_to_group("player")
+	_spawn_position = global_position
 	_sprite.sprite_frames = _build_sprite_frames()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_melee_hitbox.area_entered.connect(_on_melee_area_entered)
+	_hurtbox.area_entered.connect(_on_hurtbox_area_entered)
+	_set_melee_active(false)
 	_update_animation(Vector2.ZERO)
 
 
+func set_spawn_position(pos: Vector2) -> void:
+	_spawn_position = pos
+
+
 func _physics_process(delta: float) -> void:
-	if _dash_cooldown > 0.0:
-		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	_tick_timers(delta)
+	GameState.player_state.restore_ki(KI_REGEN_PER_SEC * delta)
 
 	var input_vec: Vector2 = _get_move_input()
 
-	if _is_dashing:
+	if _knockback_timer > 0.0:
+		velocity = _knockback_velocity
+		_knockback_velocity = _knockback_velocity.move_toward(Vector2.ZERO, FRICTION * delta)
+	elif _is_dashing:
 		_dash_timer -= delta
 		velocity = _dash_direction * DASH_SPEED
 		if _dash_timer <= 0.0:
 			_end_dash()
 	else:
-		if Input.is_action_just_pressed("dash") and _can_dash():
-			_start_dash(input_vec)
-		elif input_vec != Vector2.ZERO:
-			_facing = input_vec
+		_handle_actions(input_vec)
+		if input_vec != Vector2.ZERO:
+			_facing = input_vec.normalized()
 			velocity = velocity.move_toward(input_vec * MOVE_SPEED, ACCELERATION * delta)
 		else:
 			velocity = velocity.move_toward(Vector2.ZERO, FRICTION * delta)
 
 	move_and_slide()
 	_update_animation(input_vec)
+	_update_visual_feedback()
+
+
+func _tick_timers(delta: float) -> void:
+	if _dash_cooldown > 0.0:
+		_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	if _melee_cooldown > 0.0:
+		_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
+	if _melee_timer > 0.0:
+		_melee_timer -= delta
+		if _melee_timer <= 0.0:
+			_set_melee_active(false)
+	if _invuln_timer > 0.0:
+		_invuln_timer = maxf(0.0, _invuln_timer - delta)
+	if _knockback_timer > 0.0:
+		_knockback_timer = maxf(0.0, _knockback_timer - delta)
+
+
+func _handle_actions(input_vec: Vector2) -> void:
+	if Input.is_action_just_pressed("dash") and GameState.player_state.has_dash_exec and _dash_cooldown <= 0.0:
+		_start_dash(input_vec)
+		return
+	if Input.is_action_just_pressed("attack_melee") and _melee_cooldown <= 0.0:
+		_start_melee()
+	elif Input.is_action_just_pressed("attack_ki"):
+		_fire_ki_bolt()
 
 
 func _get_move_input() -> Vector2:
 	var vec: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	if vec.length_squared() > 1.0:
-		return vec.normalized()
-	return vec
-
-
-func _can_dash() -> bool:
-	return GameState.player_state.has_dash_exec and _dash_cooldown <= 0.0
+	return vec.normalized() if vec.length_squared() > 1.0 else vec
 
 
 func _start_dash(input_vec: Vector2) -> void:
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = DASH_COOLDOWN
-	_dash_direction = input_vec if input_vec != Vector2.ZERO else _facing
-	if _dash_direction == Vector2.ZERO:
-		_dash_direction = Vector2.DOWN
-	_dash_direction = _dash_direction.normalized()
+	_dash_direction = (input_vec if input_vec != Vector2.ZERO else _facing).normalized()
 	_facing = _dash_direction
-
-	_hurtbox.set_deferred("monitoring", false)
-	_hurtbox.set_deferred("monitorable", false)
-	_hurtbox_shape.set_deferred("disabled", true)
-
-	_sprite.modulate = Color(1.0, 0.72, 0.85, 0.75)
+	_set_hurtbox_enabled(false)
 	AudioManager.play_sfx(&"sfx_dash_exec")
 	EventBus.player_dashed.emit()
 
 
 func _end_dash() -> void:
 	_is_dashing = false
-	_hurtbox.set_deferred("monitoring", true)
-	_hurtbox.set_deferred("monitorable", true)
-	_hurtbox_shape.set_deferred("disabled", false)
-	_sprite.modulate = Color.WHITE
+	_set_hurtbox_enabled(true)
+
+
+func _start_melee() -> void:
+	_melee_timer = MELEE_DURATION
+	_melee_cooldown = MELEE_COOLDOWN
+	_melee_hit_ids.clear()
+	_melee_hitbox.position = _facing * MELEE_REACH
+	_melee_hitbox.rotation = _facing.angle()
+	_set_melee_active(true)
+	AudioManager.play_sfx(&"sfx_melee_slash")
+
+
+func _set_melee_active(active: bool) -> void:
+	_melee_hitbox.set_deferred("monitoring", active)
+	_melee_shape.set_deferred("disabled", not active)
+	_slash_arc.visible = active
+
+
+func _fire_ki_bolt() -> void:
+	if not GameState.player_state.consume_ki(KI_SHOT_COST):
+		return
+	var bolt: Area2D = KI_BOLT_SCENE.instantiate() as Area2D
+	if bolt == null:
+		return
+	get_parent().add_child(bolt)
+	bolt.global_position = global_position + _facing * 10.0
+	if bolt.has_method("setup"):
+		bolt.call("setup", _facing)
+	AudioManager.play_sfx(&"sfx_ki_shot")
+
+
+func _on_melee_area_entered(area: Area2D) -> void:
+	var target: Node = area.get_parent()
+	if target == null or not target.has_method("take_damage"):
+		return
+	var id: int = target.get_instance_id()
+	if _melee_hit_ids.has(id):
+		return
+	_melee_hit_ids[id] = true
+	target.call("take_damage", MELEE_DAMAGE, _facing)
+	GameState.player_state.restore_ki(MELEE_KI_GAIN)
+
+
+func _on_hurtbox_area_entered(area: Area2D) -> void:
+	if _is_dashing or _invuln_timer > 0.0:
+		return
+	var attacker: Node = area.get_parent()
+	var dmg: int = 15
+	if attacker != null and attacker.has_method("get_contact_damage"):
+		dmg = int(attacker.call("get_contact_damage"))
+
+	GameState.player_state.apply_damage(dmg)
+	AudioManager.play_sfx(&"sfx_player_hurt")
+
+	if GameState.player_state.hp <= 0:
+		GameState.player_state.reset_vitals()
+		global_position = _spawn_position
+		velocity = Vector2.ZERO
+		_invuln_timer = HURT_INVULN_DURATION
+		return
+
+	var knock_dir: Vector2 = (global_position - area.global_position).normalized()
+	if knock_dir == Vector2.ZERO:
+		knock_dir = -_facing
+	_knockback_velocity = knock_dir * HURT_KNOCKBACK_SPEED
+	_knockback_timer = HURT_KNOCKBACK_DURATION
+	_invuln_timer = HURT_INVULN_DURATION
+
+
+func _set_hurtbox_enabled(enabled: bool) -> void:
+	_hurtbox.set_deferred("monitoring", enabled)
+	_hurtbox.set_deferred("monitorable", enabled)
+	_hurtbox_shape.set_deferred("disabled", not enabled)
+
+
+func _update_visual_feedback() -> void:
+	if _is_dashing:
+		_sprite.modulate = Color(1.0, 0.72, 0.85, 0.75)
+	elif _invuln_timer > 0.0:
+		var blink: bool = int(_invuln_timer * 18.0) % 2 == 0
+		_sprite.modulate = Color(1.0, 1.0, 1.0, 0.35 if blink else 1.0)
+	else:
+		_sprite.modulate = Color.WHITE
 
 
 func _update_animation(input_vec: Vector2) -> void:
@@ -120,15 +245,12 @@ func _build_sprite_frames() -> SpriteFrames:
 	var frames: SpriteFrames = SpriteFrames.new()
 	if frames.has_animation(&"default"):
 		frames.remove_animation(&"default")
-
-	_add_sheet_row(frames, &"idle_down", IDLE_SHEET, 0, 2, IDLE_FPS)
-	_add_sheet_row(frames, &"idle_right", IDLE_SHEET, 1, 2, IDLE_FPS)
-	_add_sheet_row(frames, &"idle_up", IDLE_SHEET, 2, 2, IDLE_FPS)
-
-	_add_sheet_row(frames, &"walk_down", WALK_SHEET, 0, 4, WALK_FPS)
-	_add_sheet_row(frames, &"walk_right", WALK_SHEET, 1, 4, WALK_FPS)
-	_add_sheet_row(frames, &"walk_up", WALK_SHEET, 2, 4, WALK_FPS)
-
+	_add_sheet_row(frames, &"idle_down", IDLE_SHEET, 0, 2, 4.0)
+	_add_sheet_row(frames, &"idle_right", IDLE_SHEET, 1, 2, 4.0)
+	_add_sheet_row(frames, &"idle_up", IDLE_SHEET, 2, 2, 4.0)
+	_add_sheet_row(frames, &"walk_down", WALK_SHEET, 0, 4, 8.0)
+	_add_sheet_row(frames, &"walk_right", WALK_SHEET, 1, 4, 8.0)
+	_add_sheet_row(frames, &"walk_up", WALK_SHEET, 2, 4, 8.0)
 	return frames
 
 

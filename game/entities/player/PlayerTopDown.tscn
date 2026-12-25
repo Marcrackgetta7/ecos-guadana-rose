@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://entities/player/player_top_down.gd" id="1_player_td"]
 
@@ -8,6 +8,9 @@ radius = 5.0
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurt"]
 radius = 5.0
 height = 14.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_melee"]
+size = Vector2(16, 20)
 
 [node name="PlayerTopDown" type="CharacterBody2D"]
 collision_layer = 8
@@ -30,3 +33,18 @@ collision_mask = 128
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Hurtbox"]
 position = Vector2(0, 0)
 shape = SubResource("CapsuleShape2D_hurt")
+
+[node name="MeleeHitbox" type="Area2D" parent="."]
+collision_layer = 32
+collision_mask = 64
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="MeleeHitbox"]
+shape = SubResource("RectangleShape2D_melee")
+disabled = true
+
+[node name="SlashArc" type="Polygon2D" parent="MeleeHitbox"]
+visible = false
+color = Color(0.901961, 0.223529, 0.337255, 0.85)
+polygon = PackedVector2Array(-4, -10, 4, -7, 9, 0, 4, 7, -4, 10, 1, 5, 3, 0, 1, -5)

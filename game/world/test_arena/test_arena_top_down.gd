@@ -105,6 +105,8 @@ func _place_player_and_camera() -> void:
 		float(ROOM_HEIGHT) * float(TILE_SIZE.y) * 0.5
 	)
 	_player.position = center_px
+	if _player.has_method("set_spawn_position"):
+		_player.call("set_spawn_position", center_px)
 	_camera.enabled = true
 	_camera.zoom = Vector2(1.0, 1.0)
 	_camera.offset = Vector2.ZERO
