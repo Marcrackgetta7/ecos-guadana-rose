@@ -1,8 +1,9 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://world/sanctuary/sanctuary_hub.gd" id="1_hub"]
 [ext_resource type="PackedScene" path="res://entities/player/PlayerTopDown.tscn" id="2_player"]
 [ext_resource type="Script" path="res://world/interactables/interactable_spot.gd" id="3_interact"]
+[ext_resource type="Script" path="res://world/sanctuary/sanctuary_build_controller.gd" id="4_build"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_spot"]
 radius = 18.0
@@ -21,6 +22,11 @@ texture_filter = 1
 
 [node name="DecorLayer" type="TileMapLayer" parent="."]
 texture_filter = 1
+
+[node name="BuildController" type="Node2D" parent="."]
+script = ExtResource("4_build")
+walls_layer_path = NodePath("../WallsLayer")
+player_path = NodePath("../PlayerTopDown")
 
 [node name="MarceNpc" type="Node2D" parent="."]
 position = Vector2(112, 112)

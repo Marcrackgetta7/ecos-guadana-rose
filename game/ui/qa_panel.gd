@@ -24,6 +24,7 @@ func _ready() -> void:
 	GameState.is_qa_open = false
 	_populate_categories()
 	EventBus.qa_toggled.connect(_on_qa_toggled)
+	EventBus.close_overlays_requested.connect(_on_close_requested)
 	_btn_heal.pressed.connect(_on_heal_pressed)
 	_btn_frag.pressed.connect(_on_fragments_pressed)
 	_btn_sanctuary.pressed.connect(_on_go_sanctuary_pressed)
@@ -51,6 +52,12 @@ func _on_qa_toggled() -> void:
 	if visible:
 		_status_label.text = ""
 		_refresh_stats()
+
+
+func _on_close_requested() -> void:
+	if visible:
+		visible = false
+		GameState.is_qa_open = false
 
 
 func _refresh_stats() -> void:

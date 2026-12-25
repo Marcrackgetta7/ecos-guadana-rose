@@ -1,9 +1,12 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://core/main_viewport.gd" id="1_main_viewport"]
 [ext_resource type="PackedScene" path="res://ui/Hud.tscn" id="2_hud"]
 [ext_resource type="PackedScene" path="res://ui/DialogueBox.tscn" id="3_dialogue"]
 [ext_resource type="PackedScene" path="res://ui/QaPanel.tscn" id="4_qa"]
+[ext_resource type="PackedScene" path="res://ui/BuildBar.tscn" id="5_build_bar"]
+[ext_resource type="PackedScene" path="res://ui/TitleScreen.tscn" id="6_title"]
+[ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="7_pause"]
 
 [node name="MainViewport" type="Control"]
 layout_mode = 3
@@ -39,9 +42,15 @@ layer = 10
 
 [node name="Hud" parent="HDInterfaceLayer" instance=ExtResource("2_hud")]
 
+[node name="BuildBar" parent="HDInterfaceLayer" instance=ExtResource("5_build_bar")]
+
 [node name="DialogueBox" parent="HDInterfaceLayer" instance=ExtResource("3_dialogue")]
 
 [node name="QaPanel" parent="HDInterfaceLayer" instance=ExtResource("4_qa")]
+
+[node name="TitleScreen" parent="HDInterfaceLayer" instance=ExtResource("6_title")]
+
+[node name="PauseMenu" parent="HDInterfaceLayer" instance=ExtResource("7_pause")]
 
 [node name="FadeOverlay" type="ColorRect" parent="HDInterfaceLayer"]
 modulate = Color(1, 1, 1, 0)

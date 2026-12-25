@@ -11,6 +11,9 @@ const SANCTUARY_DIR: String = "res://assets/audio/bgm/sanctuary"
 
 const SILENCE_DB: float = -80.0
 const DEFAULT_MUSIC_DB: float = 0.0
+const SFX_VOLUME_DB_OVERRIDES: Dictionary = {
+	&"sfx_melee_slash": 16.0
+}
 
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_next_index: int = 0
@@ -90,6 +93,8 @@ func play_sfx(sfx_id: StringName, pitch_jitter: float = 0.05) -> void:
 
 	var player: AudioStreamPlayer = _acquire_sfx_player()
 	player.stream = stream
+	player.bus = BUS_SFX
+	player.volume_db = float(SFX_VOLUME_DB_OVERRIDES.get(sfx_id, 0.0))
 	var jitter: float = absf(pitch_jitter)
 	player.pitch_scale = maxf(0.05, 1.0 + randf_range(-jitter, jitter))
 	player.play()
@@ -179,6 +184,10 @@ func get_bgm_count() -> int:
 
 func get_sanctuary_track_count() -> int:
 	return _sanctuary_paths.size()
+
+
+func verify_sfx_loaded(sfx_id: StringName) -> bool:
+	return _get_sfx_stream(sfx_id) != null
 
 
 func _get_sfx_stream(sfx_id: StringName) -> AudioStream:

@@ -11,11 +11,16 @@ func _ready() -> void:
 	EventBus.player_hp_changed.connect(_on_hp_changed)
 	EventBus.player_ki_changed.connect(_on_ki_changed)
 	EventBus.player_fragments_changed.connect(_on_fragments_changed)
+	EventBus.hud_visibility_requested.connect(_on_visibility_requested)
 
 	var ps: PlayerState = GameState.player_state
 	_on_hp_changed(ps.hp, ps.max_hp)
 	_on_ki_changed(ps.ki, ps.max_ki)
 	_on_fragments_changed(ps.fragments)
+
+
+func _on_visibility_requested(should_show: bool) -> void:
+	visible = should_show
 
 
 func _on_hp_changed(current: int, max_hp: int) -> void:

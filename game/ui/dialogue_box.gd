@@ -17,6 +17,7 @@ func _ready() -> void:
 	_toast_panel.visible = false
 	EventBus.dialogue_requested.connect(_on_dialogue_requested)
 	EventBus.toast_requested.connect(_on_toast_requested)
+	EventBus.close_overlays_requested.connect(_on_close_requested)
 
 
 func _process(delta: float) -> void:
@@ -62,6 +63,11 @@ func _close() -> void:
 	_panel.visible = false
 	GameState.is_dialogue_open = false
 	EventBus.dialogue_visibility_changed.emit(false)
+
+
+func _on_close_requested() -> void:
+	if _is_open:
+		_close()
 
 
 func _on_toast_requested(message: String, duration: float) -> void:

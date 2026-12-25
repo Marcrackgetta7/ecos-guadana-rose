@@ -119,6 +119,8 @@ func _handle_actions(input_vec: Vector2) -> void:
 	if Input.is_action_just_pressed("dash") and GameState.player_state.has_dash_exec and _dash_cooldown <= 0.0:
 		_start_dash(input_vec)
 		return
+	if GameState.is_build_mode:
+		return
 	if Input.is_action_just_pressed("attack_melee") and _melee_cooldown <= 0.0:
 		_start_melee()
 	elif Input.is_action_just_pressed("attack_ki"):

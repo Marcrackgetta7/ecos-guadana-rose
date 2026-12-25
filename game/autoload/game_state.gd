@@ -5,9 +5,12 @@ const PlayerStateScript = preload("res://entities/player/player_state.gd")
 var is_paused: bool = false
 var is_dialogue_open: bool = false
 var is_qa_open: bool = false
+var is_on_title: bool = true
+var is_build_mode: bool = false
 var current_profile_id: String = "san_betatester_01"
 var current_scene_path: String = ""
 var player_state: PlayerStateScript = PlayerStateScript.new()
+var sanctuary_placed_props: Array[Dictionary] = []
 
 
 func set_paused(paused: bool) -> void:
@@ -16,13 +19,21 @@ func set_paused(paused: bool) -> void:
 
 
 func is_gameplay_blocked() -> bool:
-	return is_paused or is_dialogue_open or is_qa_open
+	return is_paused or is_dialogue_open or is_qa_open or is_on_title
 
 
 func load_from_save_dict(save_data: Dictionary) -> void:
 	var ps_data: Variant = save_data.get("player_state", {})
 	if ps_data is Dictionary:
 		player_state.from_dict(ps_data as Dictionary)
+	sanctuary_placed_props.clear()
+	var grid_data: Variant = save_data.get("sanctuary_grid", {})
+	if grid_data is Dictionary:
+		var tiles: Variant = (grid_data as Dictionary).get("placed_tiles", [])
+		if tiles is Array:
+			for entry: Variant in tiles as Array:
+				if entry is Dictionary:
+					sanctuary_placed_props.append((entry as Dictionary).duplicate(true))
 
 
 func build_save_dict() -> Dictionary:
@@ -35,6 +46,10 @@ func build_save_dict() -> Dictionary:
 	ps_dict["fragments"] = player_state.fragments
 	ps_dict["has_dash_exec"] = player_state.has_dash_exec
 	data["player_state"] = ps_dict
+
+	var grid_dict: Dictionary = data.get("sanctuary_grid", {}) as Dictionary
+	grid_dict["placed_tiles"] = sanctuary_placed_props.duplicate(true)
+	data["sanctuary_grid"] = grid_dict
 	return data
 
 
@@ -42,5 +57,7 @@ func reset_session() -> void:
 	is_paused = false
 	is_dialogue_open = false
 	is_qa_open = false
+	is_build_mode = false
 	current_scene_path = ""
 	player_state = PlayerStateScript.new()
+	sanctuary_placed_props.clear()
