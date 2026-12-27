@@ -14,22 +14,99 @@ size = Vector2(28, 28)
 [node name="SanctuaryHub" type="Node2D"]
 script = ExtResource("1_hub")
 
+[node name="CanvasModulate" type="CanvasModulate" parent="."]
+color = Color(1, 0.98, 0.93, 1)
+
+[node name="MeadowBackdrop" type="ColorRect" parent="."]
+z_index = -10
+offset_right = 480.0
+offset_bottom = 352.0
+mouse_filter = 2
+color = Color(0.137255, 0.258824, 0.196078, 1)
+
+[node name="PathPatches" type="Node2D" parent="."]
+z_index = -7
+
+[node name="CentralPlazaBorder" type="ColorRect" parent="PathPatches"]
+offset_left = 206.0
+offset_top = 126.0
+offset_right = 322.0
+offset_bottom = 258.0
+mouse_filter = 2
+color = Color(0.431373, 0.396078, 0.352941, 1)
+
+[node name="CentralPlaza" type="ColorRect" parent="PathPatches"]
+offset_left = 208.0
+offset_top = 128.0
+offset_right = 320.0
+offset_bottom = 256.0
+mouse_filter = 2
+color = Color(0.321569, 0.294118, 0.258824, 1)
+
+[node name="NorthPathBorder" type="ColorRect" parent="PathPatches"]
+offset_left = 222.0
+offset_top = 46.0
+offset_right = 274.0
+offset_bottom = 130.0
+mouse_filter = 2
+color = Color(0.431373, 0.396078, 0.352941, 1)
+
+[node name="NorthPath" type="ColorRect" parent="PathPatches"]
+offset_left = 224.0
+offset_top = 48.0
+offset_right = 272.0
+offset_bottom = 128.0
+mouse_filter = 2
+color = Color(0.321569, 0.294118, 0.258824, 1)
+
+[node name="EastPadBorder" type="ColorRect" parent="PathPatches"]
+offset_left = 382.0
+offset_top = 142.0
+offset_right = 450.0
+offset_bottom = 210.0
+mouse_filter = 2
+color = Color(0.431373, 0.396078, 0.352941, 1)
+
+[node name="EastPad" type="ColorRect" parent="PathPatches"]
+offset_left = 384.0
+offset_top = 144.0
+offset_right = 448.0
+offset_bottom = 208.0
+mouse_filter = 2
+color = Color(0.321569, 0.294118, 0.258824, 1)
+
+[node name="WestBuildFrame" type="Line2D" parent="PathPatches"]
+points = PackedVector2Array(32, 96, 192, 96, 192, 256, 32, 256)
+closed = true
+width = 1.0
+default_color = Color(0.431373, 0.396078, 0.352941, 0.45)
+
 [node name="GroundLayer" type="TileMapLayer" parent="."]
+modulate = Color(0.88, 0.94, 0.88, 0.58)
+z_index = -5
+texture_filter = 1
+
+[node name="GapLayer" type="TileMapLayer" parent="." groups=["gap_layer"]]
+z_index = -3
 texture_filter = 1
 
 [node name="WallsLayer" type="TileMapLayer" parent="."]
 texture_filter = 1
 
 [node name="DecorLayer" type="TileMapLayer" parent="."]
+z_index = -2
 texture_filter = 1
+
+[node name="DebrisRoot" type="Node2D" parent="."]
 
 [node name="BuildController" type="Node2D" parent="."]
 script = ExtResource("4_build")
 walls_layer_path = NodePath("../WallsLayer")
+gap_layer_path = NodePath("../GapLayer")
 player_path = NodePath("../PlayerTopDown")
 
-[node name="MarceNpc" type="Node2D" parent="."]
-position = Vector2(112, 112)
+[node name="MarceNpc" type="Node2D" parent="." groups=["sanctuary_interactable"]]
+position = Vector2(216, 168)
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="MarceNpc"]
 texture_filter = 1
@@ -41,7 +118,9 @@ offset_top = -30.0
 offset_right = 34.0
 offset_bottom = -14.0
 scale = Vector2(0.75, 0.75)
-theme_override_colors/font_color = Color(0.55, 0.8, 1, 1)
+theme_override_colors/font_color = Color(0.55, 0.88, 1, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 12
 text = "Marce"
 horizontal_alignment = 1
@@ -54,11 +133,11 @@ script = ExtResource("3_interact")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MarceNpc/InteractZone"]
 shape = SubResource("CircleShape2D_spot")
 
-[node name="SaveTerminal" type="Node2D" parent="."]
-position = Vector2(272, 112)
+[node name="SaveTerminal" type="Node2D" parent="." groups=["sanctuary_interactable"]]
+position = Vector2(296, 168)
 
 [node name="Base" type="Polygon2D" parent="SaveTerminal"]
-color = Color(0.08, 0.14, 0.22, 1)
+color = Color(0.14, 0.22, 0.26, 1)
 polygon = PackedVector2Array(-10, -8, 10, -8, 12, 10, -12, 10)
 
 [node name="Core" type="Polygon2D" parent="SaveTerminal"]
@@ -72,8 +151,10 @@ offset_right = 44.0
 offset_bottom = -10.0
 scale = Vector2(0.75, 0.75)
 theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 12
-text = "Guardar"
+text = "Núcleo"
 horizontal_alignment = 1
 
 [node name="InteractZone" type="Area2D" parent="SaveTerminal"]
@@ -84,8 +165,8 @@ script = ExtResource("3_interact")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="SaveTerminal/InteractZone"]
 shape = SubResource("CircleShape2D_spot")
 
-[node name="RiftPortal" type="Node2D" parent="."]
-position = Vector2(192, 64)
+[node name="RiftPortal" type="Node2D" parent="." groups=["sanctuary_interactable"]]
+position = Vector2(248, 48)
 
 [node name="OuterRing" type="Polygon2D" parent="RiftPortal"]
 color = Color(0.607843, 0.113725, 0.290196, 0.9)
@@ -102,6 +183,8 @@ offset_right = 50.0
 offset_bottom = -14.0
 scale = Vector2(0.75, 0.75)
 theme_override_colors/font_color = Color(1, 0.45, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 12
 text = "Grieta 01"
 horizontal_alignment = 1
@@ -114,12 +197,12 @@ script = ExtResource("3_interact")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="RiftPortal/InteractZone"]
 shape = SubResource("RectangleShape2D_portal")
 
-[node name="BossTrophy" type="Node2D" parent="."]
+[node name="BossTrophy" type="Node2D" parent="." groups=["sanctuary_interactable"]]
 visible = false
-position = Vector2(192, 196)
+position = Vector2(248, 232)
 
 [node name="Pedestal" type="Polygon2D" parent="BossTrophy"]
-color = Color(0.14, 0.14, 0.22, 1)
+color = Color(0.2, 0.18, 0.26, 1)
 polygon = PackedVector2Array(-10, -4, 10, -4, 12, 10, -12, 10)
 
 [node name="Crystal" type="Polygon2D" parent="BossTrophy"]
@@ -133,6 +216,8 @@ offset_right = 60.0
 offset_bottom = -16.0
 scale = Vector2(0.75, 0.75)
 theme_override_colors/font_color = Color(1, 0.45, 0.72, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Re-duelo Jefe 01"
 horizontal_alignment = 1
@@ -145,10 +230,41 @@ script = ExtResource("3_interact")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BossTrophy/InteractZone"]
 shape = SubResource("CircleShape2D_spot")
 
+[node name="EastWingChest" type="Node2D" parent="." groups=["sanctuary_interactable"]]
+position = Vector2(424, 168)
+
+[node name="Sprite2D" type="Sprite2D" parent="EastWingChest"]
+texture_filter = 1
+
+[node name="Label" type="Label" parent="EastWingChest"]
+offset_left = -28.0
+offset_top = -24.0
+offset_right = 46.0
+offset_bottom = -8.0
+scale = Vector2(0.7, 0.7)
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 11
+text = "Tesoro"
+horizontal_alignment = 1
+
+[node name="InteractZone" type="Area2D" parent="EastWingChest"]
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastWingChest/InteractZone"]
+shape = SubResource("CircleShape2D_spot")
+
 [node name="PlayerTopDown" parent="." instance=ExtResource("2_player")]
 
 [node name="Camera2D" type="Camera2D" parent="PlayerTopDown"]
 enabled = true
 zoom = Vector2(1, 1)
+limit_left = 0
+limit_top = 0
+limit_right = 480
+limit_bottom = 352
 position_smoothing_enabled = true
 position_smoothing_speed = 8.0

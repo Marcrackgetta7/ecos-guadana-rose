@@ -2,46 +2,76 @@
   "schema_version": 1,
   "items": [
     {
-      "id": "torch",
-      "label": "Antorcha",
+      "id": "wood_floor",
+      "label": "Madera",
+      "cost": 2,
+      "layer": "ground",
+      "solid": false,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [256, 0, 16, 16]
+    },
+    {
+      "id": "circuit_tile",
+      "label": "Piedra",
+      "cost": 2,
+      "layer": "ground",
+      "solid": false,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [48, 0, 16, 16]
+    },
+    {
+      "id": "workshop_fence",
+      "label": "Valla",
       "cost": 5,
-      "texture": "res://assets/tilesets/mini_dungeon/objects/Torch.png",
-      "region": [0, 0, 16, 16]
+      "layer": "structure",
+      "solid": true,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [16, 48, 16, 16]
+    },
+    {
+      "id": "torch",
+      "label": "Farol",
+      "cost": 6,
+      "layer": "decor",
+      "solid": true,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [224, 160, 16, 16]
     },
     {
       "id": "chest",
       "label": "Cofre",
       "cost": 10,
-      "texture": "res://assets/tilesets/mini_dungeon/objects/Chest_Closed.png",
-      "region": [0, 16, 16, 16]
+      "layer": "structure",
+      "solid": true,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [128, 96, 16, 16]
     },
     {
-      "id": "potion_purple",
-      "label": "Poción M.",
-      "cost": 5,
-      "texture": "res://assets/tilesets/mini_dungeon/objects/PotionL_Purple.png",
-      "region": [0, 0, 16, 16]
-    },
-    {
-      "id": "potion_red",
-      "label": "Poción R.",
-      "cost": 5,
-      "texture": "res://assets/tilesets/mini_dungeon/objects/PotionL_Red.png",
-      "region": [0, 0, 16, 16]
-    },
-    {
-      "id": "lever",
-      "label": "Palanca",
-      "cost": 8,
-      "texture": "res://assets/tilesets/mini_dungeon/objects/Lever.png",
-      "region": [0, 0, 16, 16]
-    },
-    {
-      "id": "trapdoor",
-      "label": "Trampilla",
+      "id": "workbench",
+      "label": "Banco",
       "cost": 12,
-      "texture": "res://assets/tilesets/mini_dungeon/objects/Trapdoor.png",
-      "region": [0, 16, 16, 16]
+      "layer": "structure",
+      "solid": true,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [48, 128, 16, 16]
+    },
+    {
+      "id": "flower_pot",
+      "label": "Flor",
+      "cost": 4,
+      "layer": "decor",
+      "solid": true,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [256, 96, 16, 16]
+    },
+    {
+      "id": "pedestal",
+      "label": "Pedestal",
+      "cost": 8,
+      "layer": "structure",
+      "solid": true,
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [160, 208, 16, 16]
     }
   ]
 }

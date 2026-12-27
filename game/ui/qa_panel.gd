@@ -21,6 +21,7 @@ const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 @onready var _btn_reset_boss: Button = $Panel/VBox/ActionsGrid/ResetBossButton
 @onready var _btn_toggle_dash: Button = $Panel/VBox/ActionsGrid/ToggleDashButton
 @onready var _btn_cycle_diff: Button = $Panel/VBox/ActionsGrid/CycleDifficultyButton
+@onready var _btn_clear_builds: Button = $Panel/VBox/ActionsGrid/ClearBuildsButton
 @onready var _flags_label: Label = $Panel/VBox/FlagsLabel
 @onready var _telemetry_label: Label = $Panel/VBox/TelemetryLabel
 @onready var _btn_report: Button = $Panel/VBox/SaveReportButton
@@ -40,6 +41,7 @@ func _ready() -> void:
 	_btn_reset_boss.pressed.connect(_on_reset_boss_pressed)
 	_btn_toggle_dash.pressed.connect(_on_toggle_dash_pressed)
 	_btn_cycle_diff.pressed.connect(_on_cycle_difficulty_pressed)
+	_btn_clear_builds.pressed.connect(_on_clear_builds_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -167,6 +169,16 @@ func _on_cycle_difficulty_pressed() -> void:
 	GameState.set_difficulty(GameState.DIFFICULTY_ORDER[next_idx])
 	_status_label.text = "Dificultad = %s" % GameState.difficulty_id
 	_refresh_stats()
+
+
+func _on_clear_builds_pressed() -> void:
+	var controllers: Array[Node] = get_tree().get_nodes_in_group("build_controller")
+	if not controllers.is_empty() and controllers[0].has_method("clear_all_props"):
+		controllers[0].call("clear_all_props")
+	else:
+		GameState.sanctuary_placed_props.clear()
+		SaveManager.save_game(GameState.build_save_dict())
+	_status_label.text = "Construcciones del Santuario limpiadas"
 
 
 func _on_save_report_pressed() -> void:

@@ -59,6 +59,7 @@ var difficulty_id: String = DEFAULT_DIFFICULTY_ID
 var drone_name: String = DEFAULT_DRONE_NAME
 var player_state: PlayerStateScript = PlayerStateScript.new()
 var sanctuary_placed_props: Array[Dictionary] = []
+var sanctuary_debris_cleared: Array[String] = []
 var story_flags: Dictionary = {
 	"prologue_completed": false,
 	"marce_kidnapped": false,
@@ -159,6 +160,7 @@ func load_from_save_dict(save_data: Dictionary) -> void:
 		for key_variant: Variant in (flags_data as Dictionary).keys():
 			story_flags[key_variant] = bool((flags_data as Dictionary)[key_variant])
 	sanctuary_placed_props.clear()
+	sanctuary_debris_cleared.clear()
 	var grid_data: Variant = save_data.get("sanctuary_grid", {})
 	if grid_data is Dictionary:
 		var tiles: Variant = (grid_data as Dictionary).get("placed_tiles", [])
@@ -166,6 +168,12 @@ func load_from_save_dict(save_data: Dictionary) -> void:
 			for entry: Variant in tiles as Array:
 				if entry is Dictionary:
 					sanctuary_placed_props.append((entry as Dictionary).duplicate(true))
+		var cleared: Variant = (grid_data as Dictionary).get("debris_cleared", [])
+		if cleared is Array:
+			for debris_id: Variant in cleared as Array:
+				var sid: String = str(debris_id)
+				if not sanctuary_debris_cleared.has(sid):
+					sanctuary_debris_cleared.append(sid)
 
 
 func build_save_dict() -> Dictionary:
@@ -198,6 +206,7 @@ func build_save_dict() -> Dictionary:
 
 	var grid_dict: Dictionary = data.get("sanctuary_grid", {}) as Dictionary
 	grid_dict["placed_tiles"] = sanctuary_placed_props.duplicate(true)
+	grid_dict["debris_cleared"] = sanctuary_debris_cleared.duplicate()
 	data["sanctuary_grid"] = grid_dict
 	return data
 
@@ -210,6 +219,7 @@ func reset_session() -> void:
 	current_scene_path = ""
 	player_state = PlayerStateScript.new()
 	sanctuary_placed_props.clear()
+	sanctuary_debris_cleared.clear()
 	story_flags = {
 		"prologue_completed": false,
 		"marce_kidnapped": false,

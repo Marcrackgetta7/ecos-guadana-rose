@@ -6,32 +6,51 @@ const COLOR_VALID: Color = Color(0.0, 0.898039, 1.0, 0.85)
 const COLOR_INVALID: Color = Color(0.901961, 0.223529, 0.337255, 0.85)
 
 @export var walls_layer_path: NodePath
+@export var gap_layer_path: NodePath
 @export var player_path: NodePath
-@export var room_width: int = 24
-@export var room_height: int = 15
+@export var room_width: int = 30
+@export var room_height: int = 22
+
+const WORLD_WALLS_BIT: int = 1
+const LEGACY_ID_MAP: Dictionary = {
+	"potion_decor": "flower_pot",
+	"potion_purple": "flower_pot",
+	"potion_red": "flower_pot",
+	"lever": "workshop_fence",
+	"trapdoor": "wood_floor",
+	"neon_lamp_crimson": "torch"
+}
 
 var _walls_layer: TileMapLayer = null
+var _gap_layer: TileMapLayer = null
 var _player: Node2D = null
 var _props_root: Node2D = null
+var _ground_props_root: Node2D = null
 var _cursor: Line2D = null
 var _catalog: Dictionary = {}
 var _item_order: Array[StringName] = []
 var _placed_nodes: Dictionary = {}
-var _selected_id: StringName = &"torch"
+var _selected_id: StringName = &"wood_floor"
 var _is_active: bool = false
 var _hovered_cell: Vector2i = Vector2i.ZERO
 
 
 func _ready() -> void:
+	add_to_group("build_controller")
 	_walls_layer = get_node_or_null(walls_layer_path) as TileMapLayer
+	_gap_layer = get_node_or_null(gap_layer_path) as TileMapLayer
 	_player = get_node_or_null(player_path) as Node2D
 	_load_catalog()
+	_ground_props_root = Node2D.new()
+	_ground_props_root.name = "PlacedGroundProps"
+	_ground_props_root.z_index = -1
+	add_child(_ground_props_root)
 	_props_root = Node2D.new()
 	_props_root.name = "PlacedProps"
 	add_child(_props_root)
 	_build_cursor()
 	EventBus.build_item_selected.connect(_on_item_selected)
-	_restore_saved_props()
+	call_deferred("_restore_saved_props")
 
 
 func _exit_tree() -> void:
@@ -110,6 +129,8 @@ func _load_catalog() -> void:
 		_catalog[item_id] = {
 			"cost": int(entry.get("cost", 5)),
 			"label": str(entry.get("label", String(item_id))),
+			"layer": str(entry.get("layer", "decor")),
+			"solid": bool(entry.get("solid", true)),
 			"tex": _make_atlas(tex, rect)
 		}
 		_item_order.append(item_id)
@@ -174,12 +195,17 @@ func _can_place_at(cell: Vector2i, item_id: StringName) -> bool:
 		return false
 	if _walls_layer != null and _walls_layer.get_cell_source_id(cell) != -1:
 		return false
-
-	var cell_center: Vector2 = Vector2((float(cell.x) + 0.5) * float(TILE_SIZE), (float(cell.y) + 0.5) * float(TILE_SIZE))
-	if _player != null and _player.global_position.distance_to(cell_center) < 14.0:
+	if _gap_layer != null and _gap_layer.get_cell_source_id(cell) != -1:
 		return false
+
+	var is_solid: bool = bool(_catalog[item_id]["solid"])
+	var cell_center: Vector2 = Vector2((float(cell.x) + 0.5) * float(TILE_SIZE), (float(cell.y) + 0.5) * float(TILE_SIZE))
+	if is_solid and _player != null:
+		var player_cell: Vector2i = Vector2i(int(floor(_player.global_position.x / float(TILE_SIZE))), int(floor(_player.global_position.y / float(TILE_SIZE))))
+		if player_cell == cell or _player.global_position.distance_to(cell_center) < 14.0:
+			return false
 	for zone: Node in get_tree().get_nodes_in_group("sanctuary_interactable"):
-		if zone is Node2D and (zone as Node2D).global_position.distance_to(cell_center) < 20.0:
+		if is_instance_valid(zone) and zone is Node2D and (zone as Node2D).global_position.distance_to(cell_center) < 20.0:
 			return false
 	return true
 
@@ -188,12 +214,13 @@ func _try_place(cell: Vector2i) -> void:
 	if not _can_place_at(cell, _selected_id):
 		return
 	var cost: int = int(_catalog[_selected_id]["cost"])
+	var layer_name: String = str(_catalog[_selected_id]["layer"])
 	GameState.player_state.fragments = maxi(0, GameState.player_state.fragments - cost)
 	EventBus.player_fragments_changed.emit(GameState.player_state.fragments)
 	_spawn_prop_node(cell, _selected_id)
 	GameState.sanctuary_placed_props.append({
 		"id": String(_selected_id), "item_id": String(_selected_id),
-		"cell_x": cell.x, "cell_y": cell.y, "x": cell.x, "y": cell.y, "layer": "decor"
+		"cell_x": cell.x, "cell_y": cell.y, "x": cell.x, "y": cell.y, "layer": layer_name
 	})
 	AudioManager.play_sfx(&"sfx_build_place")
 
@@ -203,10 +230,10 @@ func _try_remove(cell: Vector2i) -> void:
 	if not _placed_nodes.has(key):
 		return
 	var entry: Dictionary = _placed_nodes[key] as Dictionary
-	var sprite: Node = entry["node"] as Node
+	var prop_node: Node = entry["node"] as Node
 	var item_id: StringName = StringName(str(entry["id"]))
-	if is_instance_valid(sprite):
-		sprite.queue_free()
+	if is_instance_valid(prop_node):
+		prop_node.queue_free()
 	_placed_nodes.erase(key)
 	for i: int in range(GameState.sanctuary_placed_props.size() - 1, -1, -1):
 		var rec: Dictionary = GameState.sanctuary_placed_props[i]
@@ -220,24 +247,91 @@ func _try_remove(cell: Vector2i) -> void:
 func _spawn_prop_node(cell: Vector2i, item_id: StringName) -> void:
 	if not _catalog.has(item_id):
 		return
+	var def: Dictionary = _catalog[item_id] as Dictionary
+	var is_solid: bool = bool(def["solid"])
+	var layer_name: String = str(def["layer"])
+	var pos: Vector2 = Vector2((float(cell.x) + 0.5) * float(TILE_SIZE), (float(cell.y) + 0.5) * float(TILE_SIZE))
+
 	var sprite: Sprite2D = Sprite2D.new()
-	sprite.texture = _catalog[item_id]["tex"] as Texture2D
+	sprite.texture = def["tex"] as Texture2D
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.position = Vector2((float(cell.x) + 0.5) * float(TILE_SIZE), (float(cell.y) + 0.5) * float(TILE_SIZE))
-	_props_root.add_child(sprite)
-	_placed_nodes[_cell_key(cell)] = {"id": String(item_id), "node": sprite}
+	sprite.position = pos
+
+	var container: Node = sprite
+	if is_solid:
+		var body: StaticBody2D = StaticBody2D.new()
+		body.position = pos
+		body.collision_layer = WORLD_WALLS_BIT
+		body.collision_mask = 0
+		var col: CollisionShape2D = CollisionShape2D.new()
+		var rect_shape: RectangleShape2D = RectangleShape2D.new()
+		rect_shape.size = Vector2(14.0, 14.0)
+		col.shape = rect_shape
+		body.add_child(col)
+		sprite.position = Vector2.ZERO
+		body.add_child(sprite)
+		container = body
+
+	if layer_name == "ground" and not is_solid:
+		_ground_props_root.add_child(container)
+	else:
+		_props_root.add_child(container)
+	_placed_nodes[_cell_key(cell)] = {"id": String(item_id), "node": container}
+
+
+func _is_cell_valid_for_restore(cell: Vector2i) -> bool:
+	if cell.x <= 0 or cell.y <= 0 or cell.x >= room_width - 1 or cell.y >= room_height - 1:
+		return false
+	if _walls_layer != null and _walls_layer.get_cell_source_id(cell) != -1:
+		return false
+	if _gap_layer != null and _gap_layer.get_cell_source_id(cell) != -1:
+		return false
+	var cell_center: Vector2 = Vector2((float(cell.x) + 0.5) * float(TILE_SIZE), (float(cell.y) + 0.5) * float(TILE_SIZE))
+	for zone: Node in get_tree().get_nodes_in_group("sanctuary_interactable"):
+		if is_instance_valid(zone) and zone is Node2D and (zone as Node2D).global_position.distance_to(cell_center) < 20.0:
+			return false
+	return true
+
+
+func clear_all_props() -> void:
+	for key_variant: Variant in _placed_nodes.keys():
+		var entry: Dictionary = _placed_nodes[key_variant] as Dictionary
+		var prop_node: Node = entry.get("node") as Node
+		if is_instance_valid(prop_node):
+			prop_node.queue_free()
+	_placed_nodes.clear()
+	GameState.sanctuary_placed_props.clear()
+	SaveManager.save_game(GameState.build_save_dict())
 
 
 func _restore_saved_props() -> void:
+	var kept: Array[Dictionary] = []
+	var discarded_any: bool = false
 	for rec: Dictionary in GameState.sanctuary_placed_props:
 		var raw_id: String = str(rec.get("id", rec.get("item_id", "")))
-		if raw_id == "potion_decor":
-			raw_id = "potion_purple"
+		if LEGACY_ID_MAP.has(raw_id):
+			raw_id = str(LEGACY_ID_MAP[raw_id])
 		var item_id: StringName = StringName(raw_id)
 		var cx: int = int(rec.get("cell_x", rec.get("x", -1)))
 		var cy: int = int(rec.get("cell_y", rec.get("y", -1)))
-		if cx >= 0 and cy >= 0 and _catalog.has(item_id):
-			_spawn_prop_node(Vector2i(cx, cy), item_id)
+		var cell: Vector2i = Vector2i(cx, cy)
+		if cx >= 0 and cy >= 0 and _catalog.has(item_id) and _is_cell_valid_for_restore(cell) and not _placed_nodes.has(_cell_key(cell)):
+			_spawn_prop_node(cell, item_id)
+			var clean_rec: Dictionary = rec.duplicate(true)
+			clean_rec["id"] = raw_id
+			clean_rec["item_id"] = raw_id
+			clean_rec["cell_x"] = cx
+			clean_rec["cell_y"] = cy
+			clean_rec["x"] = cx
+			clean_rec["y"] = cy
+			kept.append(clean_rec)
+		else:
+			discarded_any = true
+			if _catalog.has(item_id):
+				GameState.player_state.add_fragments(int(_catalog[item_id]["cost"]))
+	if discarded_any:
+		GameState.sanctuary_placed_props = kept
+		SaveManager.save_game(GameState.build_save_dict())
 
 
 func _cell_key(cell: Vector2i) -> String:

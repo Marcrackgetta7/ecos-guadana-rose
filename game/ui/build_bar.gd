@@ -42,10 +42,13 @@ func _populate_buttons() -> void:
 		var item_id: StringName = StringName(str(entry.get("id", "")))
 		var label_text: String = str(entry.get("label", String(item_id)))
 		var cost: int = int(entry.get("cost", 5))
+		var is_solid: bool = bool(entry.get("solid", true))
+		var kind_tag: String = "Sól" if is_solid else "Sue"
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(146, 42)
-		btn.add_theme_font_size_override("font_size", 16)
-		btn.text = "[%d] %s (%d)" % [index, label_text, cost]
+		btn.custom_minimum_size = Vector2(142, 42)
+		btn.add_theme_font_size_override("font_size", 14)
+		btn.text = "[%d] %s %s (%d)" % [index, label_text, kind_tag, cost]
+		btn.tooltip_text = "%s (%s · %d frag)" % [label_text, "Sólido" if is_solid else "Suelo", cost]
 		btn.pressed.connect(_select_item.bind(item_id))
 		_buttons_row.add_child(btn)
 		_buttons[item_id] = btn

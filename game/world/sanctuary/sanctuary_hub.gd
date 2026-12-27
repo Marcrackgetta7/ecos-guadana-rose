@@ -1,43 +1,74 @@
 extends Node2D
 
-const FLOOR_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Floor.png")
-const WALLS_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Walls.png")
-const DECOR_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/tilesets/Decor.png")
+const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_colored_packed.png")
 const MARCE_IDLE_TEX: Texture2D = preload("res://assets/sprites/greybox/marce_blue/idle.png")
+const INTERACT_SCRIPT: Script = preload("res://world/interactables/interactable_spot.gd")
 const LOCALIZATION_PATH: String = "res://data/localization/es_san.json"
 const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
 const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
-const ROOM_WIDTH: int = 24
-const ROOM_HEIGHT: int = 15
+const ROOM_WIDTH: int = 30
+const ROOM_HEIGHT: int = 22
 const WORLD_WALLS_BIT: int = 1
+const WORLD_GAPS_BIT: int = 4
+const INTERACTABLE_BIT: int = 512
+const SOURCE_KENNEY: int = 0
 
-const SOURCE_FLOOR: int = 0
-const SOURCE_WALLS: int = 1
-const SOURCE_DECOR: int = 2
-const WALL_TILE_COORDS: Array[Vector2i] = [Vector2i(4, 1), Vector2i(5, 1), Vector2i(6, 1)]
+# Verified coordinates from kenney_1bit_colored_packed.png (49x22, 16x16)
+const GRASS_TILES: Array[Vector2i] = [Vector2i(5, 0), Vector2i(6, 0), Vector2i(7, 0)]
+const FLOWER_TILES: Array[Vector2i] = [Vector2i(13, 6), Vector2i(14, 6), Vector2i(15, 6)]
+const STONE_PATH: Vector2i = Vector2i(3, 0)
+const WOOD_TILE: Vector2i = Vector2i(16, 0)
+const PLAZA_ORNAMENT: Vector2i = Vector2i(17, 0)
+const PEBBLE_TILE: Vector2i = Vector2i(2, 0)
+const WATER_TOP: Vector2i = Vector2i(8, 4)
+const WATER_BODY: Vector2i = Vector2i(8, 5)
+const WATER_RIPPLE: Vector2i = Vector2i(10, 5)
+const TREE_TILES: Array[Vector2i] = [Vector2i(0, 1), Vector2i(1, 1), Vector2i(2, 1), Vector2i(4, 1), Vector2i(5, 1), Vector2i(4, 2)]
+const FENCE_TILE: Vector2i = Vector2i(1, 3)
+const FENCE_POST: Vector2i = Vector2i(2, 3)
+const CAMPFIRE_TILE: Vector2i = Vector2i(14, 10)
+const SIGN_TILE: Vector2i = Vector2i(15, 7)
+const PLANT_TALL: Vector2i = Vector2i(16, 6)
+const CHEST_CLOSED_TILE: Vector2i = Vector2i(8, 6)
+const CHEST_OPEN_TILE: Vector2i = Vector2i(9, 6)
+const DEBRIS_TILE: Vector2i = Vector2i(5, 2)
+
+const DEBRIS_CELLS: Array[Vector2i] = [Vector2i(14, 6), Vector2i(15, 6), Vector2i(16, 6)]
 
 @onready var _ground_layer: TileMapLayer = $GroundLayer
+@onready var _gap_layer: TileMapLayer = $GapLayer
 @onready var _walls_layer: TileMapLayer = $WallsLayer
 @onready var _decor_layer: TileMapLayer = $DecorLayer
+@onready var _debris_root: Node2D = $DebrisRoot
 @onready var _player: CharacterBody2D = $PlayerTopDown
 @onready var _camera: Camera2D = $PlayerTopDown/Camera2D
+@onready var _marce_root: Node2D = $MarceNpc
 @onready var _marce_sprite: AnimatedSprite2D = $MarceNpc/AnimatedSprite2D
 @onready var _marce_zone: Area2D = $MarceNpc/InteractZone
 @onready var _save_zone: Area2D = $SaveTerminal/InteractZone
+@onready var _portal_core: Polygon2D = $RiftPortal/Core
 @onready var _portal_zone: Area2D = $RiftPortal/InteractZone
 @onready var _boss_trophy: Node2D = $BossTrophy
 @onready var _boss_trophy_zone: Area2D = $BossTrophy/InteractZone
+@onready var _chest_sprite: Sprite2D = $EastWingChest/Sprite2D
+@onready var _chest_label: Label = $EastWingChest/Label
+@onready var _chest_zone: Area2D = $EastWingChest/InteractZone
+
+var _debris_nodes: Dictionary = {}
 
 
 func _ready() -> void:
 	var tileset: TileSet = _build_tileset()
 	_ground_layer.tile_set = tileset
+	_gap_layer.tile_set = tileset
 	_walls_layer.tile_set = tileset
 	_decor_layer.tile_set = tileset
 	_populate_hub()
+	_setup_debris()
 	_setup_marce_sprite()
+	_setup_east_chest()
 	_connect_interactables()
 	_place_player_and_camera()
 	AudioManager.play_sanctuary_playlist()
@@ -49,61 +80,167 @@ func _build_tileset() -> TileSet:
 	tileset.add_physics_layer()
 	tileset.set_physics_layer_collision_layer(0, WORLD_WALLS_BIT)
 	tileset.set_physics_layer_collision_mask(0, 0)
+	tileset.add_physics_layer()
+	tileset.set_physics_layer_collision_layer(1, WORLD_GAPS_BIT)
+	tileset.set_physics_layer_collision_mask(1, 0)
 
-	var floor_source: TileSetAtlasSource = TileSetAtlasSource.new()
-	floor_source.texture = FLOOR_TEX
-	floor_source.texture_region_size = TILE_SIZE
-	for y: int in range(2):
-		for x: int in range(2):
-			floor_source.create_tile(Vector2i(x, y))
-	tileset.add_source(floor_source, SOURCE_FLOOR)
+	var source: TileSetAtlasSource = TileSetAtlasSource.new()
+	source.texture = KENNEY_TEX
+	source.texture_region_size = TILE_SIZE
 
-	var walls_source: TileSetAtlasSource = TileSetAtlasSource.new()
-	walls_source.texture = WALLS_TEX
-	walls_source.texture_region_size = TILE_SIZE
-	for coords: Vector2i in WALL_TILE_COORDS:
-		walls_source.create_tile(coords)
-	tileset.add_source(walls_source, SOURCE_WALLS)
+	var all_coords: Array[Vector2i] = []
+	all_coords.append_array(GRASS_TILES)
+	all_coords.append_array(FLOWER_TILES)
+	all_coords.append_array(TREE_TILES)
+	all_coords.append_array([
+		STONE_PATH, WOOD_TILE, PLAZA_ORNAMENT, PEBBLE_TILE,
+		WATER_TOP, WATER_BODY, WATER_RIPPLE,
+		FENCE_TILE, FENCE_POST, CAMPFIRE_TILE, SIGN_TILE, PLANT_TALL
+	])
+	for coords: Vector2i in all_coords:
+		if not source.has_tile(coords):
+			source.create_tile(coords)
+	tileset.add_source(source, SOURCE_KENNEY)
 
 	var half: float = float(TILE_SIZE.x) * 0.5
-	var wall_poly: PackedVector2Array = PackedVector2Array([
+	var full_poly: PackedVector2Array = PackedVector2Array([
 		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)
 	])
-	for coords: Vector2i in WALL_TILE_COORDS:
-		var tile_data: TileData = walls_source.get_tile_data(coords, 0)
-		if tile_data != null:
-			tile_data.add_collision_polygon(0)
-			tile_data.set_collision_polygon_points(0, 0, wall_poly)
-
-	var decor_source: TileSetAtlasSource = TileSetAtlasSource.new()
-	decor_source.texture = DECOR_TEX
-	decor_source.texture_region_size = TILE_SIZE
-	for dc: Vector2i in [Vector2i(3, 1), Vector2i(5, 1), Vector2i(4, 3), Vector2i(6, 1)]:
-		decor_source.create_tile(dc)
-	tileset.add_source(decor_source, SOURCE_DECOR)
+	for wall_c: Vector2i in TREE_TILES:
+		var td: TileData = source.get_tile_data(wall_c, 0)
+		if td != null:
+			td.add_collision_polygon(0)
+			td.set_collision_polygon_points(0, 0, full_poly)
+	for water_c: Vector2i in [WATER_TOP, WATER_BODY, WATER_RIPPLE]:
+		var wd: TileData = source.get_tile_data(water_c, 0)
+		if wd != null:
+			wd.add_collision_polygon(1)
+			wd.set_collision_polygon_points(1, 0, full_poly)
 	return tileset
 
 
 func _populate_hub() -> void:
 	_ground_layer.clear()
+	_gap_layer.clear()
 	_walls_layer.clear()
 	_decor_layer.clear()
+
+	# Perimeter trees (WallsLayer - layer 1: world_walls) & contained edge vegetation
 	for y: int in range(ROOM_HEIGHT):
 		for x: int in range(ROOM_WIDTH):
-			_ground_layer.set_cell(Vector2i(x, y), SOURCE_FLOOR, Vector2i((x + y) % 2, y % 2))
 			if x == 0 or y == 0 or x == ROOM_WIDTH - 1 or y == ROOM_HEIGHT - 1:
-				var wall_tile: Vector2i = WALL_TILE_COORDS[(x + y) % WALL_TILE_COORDS.size()]
-				_walls_layer.set_cell(Vector2i(x, y), SOURCE_WALLS, wall_tile)
+				var tree: Vector2i = TREE_TILES[(x * 3 + y * 5) % TREE_TILES.size()]
+				_walls_layer.set_cell(Vector2i(x, y), SOURCE_KENNEY, tree)
+			else:
+				var near_border: bool = x == 1 or x == ROOM_WIDTH - 2 or y == 1 or y == ROOM_HEIGHT - 2
+				var near_river: bool = x == 20 or x == 24
+				var in_west_clearing: bool = x >= 2 and x <= 11 and y >= 6 and y <= 15
+				var in_plaza: bool = (x >= 13 and x <= 19 and y >= 8 and y <= 15) or (x >= 14 and x <= 16 and y >= 3 and y <= 7) or (x >= 24 and x <= 27 and y >= 9 and y <= 12)
+				if (near_border or near_river) and not in_west_clearing and not in_plaza:
+					if (x * 7 + y * 13) % 4 == 0:
+						_ground_layer.set_cell(Vector2i(x, y), SOURCE_KENNEY, GRASS_TILES[(x + y) % GRASS_TILES.size()])
+					elif (x * 11 + y * 5) % 9 == 0:
+						_ground_layer.set_cell(Vector2i(x, y), SOURCE_KENNEY, FLOWER_TILES[(x + y) % FLOWER_TILES.size()])
 
-	_decor_layer.set_cell(Vector2i(2, 2), SOURCE_DECOR, Vector2i(3, 1))
-	_decor_layer.set_cell(Vector2i(3, 2), SOURCE_DECOR, Vector2i(5, 1))
-	_decor_layer.set_cell(Vector2i(20, 2), SOURCE_DECOR, Vector2i(5, 1))
-	_decor_layer.set_cell(Vector2i(21, 2), SOURCE_DECOR, Vector2i(3, 1))
-	_decor_layer.set_cell(Vector2i(11, 1), SOURCE_DECOR, Vector2i(4, 3))
-	_decor_layer.set_cell(Vector2i(12, 1), SOURCE_DECOR, Vector2i(4, 3))
+	# Minimal plaza & path accents (flat ColorRect patches handle readability)
+	_ground_layer.set_cell(Vector2i(15, 10), SOURCE_KENNEY, PLAZA_ORNAMENT)
+	_ground_layer.set_cell(Vector2i(16, 10), SOURCE_KENNEY, PLAZA_ORNAMENT)
+	_decor_layer.set_cell(Vector2i(11, 5), SOURCE_KENNEY, SIGN_TILE)
+	_decor_layer.set_cell(Vector2i(2, 5), SOURCE_KENNEY, FENCE_POST)
+	_decor_layer.set_cell(Vector2i(12, 5), SOURCE_KENNEY, FENCE_POST)
+	_decor_layer.set_cell(Vector2i(13, 7), SOURCE_KENNEY, CAMPFIRE_TILE)
+	_decor_layer.set_cell(Vector2i(18, 7), SOURCE_KENNEY, CAMPFIRE_TILE)
+	_decor_layer.set_cell(Vector2i(12, 15), SOURCE_KENNEY, PLANT_TALL)
+	_decor_layer.set_cell(Vector2i(19, 15), SOURCE_KENNEY, PLANT_TALL)
+
+	# Straight vertical 3-tile river (x=21..23, capa 3 world_gaps) with uniform water body
+	for y: int in range(1, ROOM_HEIGHT - 1):
+		for x: int in range(21, 24):
+			_gap_layer.set_cell(Vector2i(x, y), SOURCE_KENNEY, WATER_BODY)
+
+	# Two clean wooden docks signaling the Dash jump across the river
+	for y: int in range(10, 12):
+		_decor_layer.set_cell(Vector2i(20, y), SOURCE_KENNEY, WOOD_TILE)
+		_decor_layer.set_cell(Vector2i(24, y), SOURCE_KENNEY, WOOD_TILE)
+	_decor_layer.set_cell(Vector2i(25, 8), SOURCE_KENNEY, PLANT_TALL)
+	_decor_layer.set_cell(Vector2i(27, 13), SOURCE_KENNEY, PLANT_TALL)
+
+
+func _setup_debris() -> void:
+	for child: Node in _debris_root.get_children():
+		child.queue_free()
+	_debris_nodes.clear()
+	if bool(GameState.story_flags.get("portal_1_repaired", false)):
+		return
+	for cell: Vector2i in DEBRIS_CELLS:
+		var debris_id: String = "debris_%d_%d" % [cell.x, cell.y]
+		if GameState.sanctuary_debris_cleared.has(debris_id):
+			continue
+		_spawn_debris(debris_id, cell)
+
+
+func _spawn_debris(debris_id: String, cell: Vector2i) -> void:
+	var body: StaticBody2D = StaticBody2D.new()
+	body.position = Vector2((float(cell.x) + 0.5) * float(TILE_SIZE.x), (float(cell.y) + 0.5) * float(TILE_SIZE.y))
+	body.collision_layer = WORLD_WALLS_BIT
+	body.collision_mask = 0
+	body.add_to_group("sanctuary_interactable")
+
+	var col: CollisionShape2D = CollisionShape2D.new()
+	var rect: RectangleShape2D = RectangleShape2D.new()
+	rect.size = Vector2(14.0, 14.0)
+	col.shape = rect
+	body.add_child(col)
+
+	var sprite: Sprite2D = Sprite2D.new()
+	sprite.texture = _make_tile_atlas(DEBRIS_TILE)
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.modulate = Color(1.0, 0.164706, 0.521569, 1.0)
+	body.add_child(sprite)
+
+	var zone: Area2D = Area2D.new()
+	zone.set_script(INTERACT_SCRIPT)
+	zone.collision_layer = INTERACTABLE_BIT
+	zone.collision_mask = 0
+	var zcol: CollisionShape2D = CollisionShape2D.new()
+	var circle: CircleShape2D = CircleShape2D.new()
+	circle.radius = 18.0
+	zcol.shape = circle
+	zone.add_child(zcol)
+	zone.connect("interacted", _on_debris_interacted.bind(debris_id))
+	body.add_child(zone)
+
+	_debris_root.add_child(body)
+	_debris_nodes[debris_id] = body
+
+
+func _on_debris_interacted(_interactor: Node2D, debris_id: String) -> void:
+	if not _debris_nodes.has(debris_id):
+		return
+	var node: Node2D = _debris_nodes[debris_id] as Node2D
+	var burst_pos: Vector2 = node.global_position
+	_debris_nodes.erase(debris_id)
+	node.queue_free()
+
+	if not GameState.sanctuary_debris_cleared.has(debris_id):
+		GameState.sanctuary_debris_cleared.append(debris_id)
+	GameState.player_state.add_fragments(5)
+	AudioManager.play_sfx(&"sfx_build_clear")
+	FxHelper.spawn_burst(self, burst_pos, Color(1.0, 0.165, 0.522, 1.0), 12)
+
+	if _debris_nodes.is_empty():
+		GameState.set_story_flag("portal_1_repaired", true)
+		_refresh_portal_state()
+		EventBus.toast_requested.emit("¡Portal a Grieta 01 despejado!", 3.0)
+		SaveManager.save_game(GameState.build_save_dict())
 
 
 func _setup_marce_sprite() -> void:
+	var marce_gone: bool = bool(GameState.story_flags.get("marce_kidnapped", false))
+	_marce_root.visible = not marce_gone
+	_marce_zone.set_deferred("monitoring", not marce_gone)
+	_marce_zone.set_deferred("monitorable", not marce_gone)
+
 	var frames: SpriteFrames = SpriteFrames.new()
 	if frames.has_animation(&"default"):
 		frames.remove_animation(&"default")
@@ -120,32 +257,57 @@ func _setup_marce_sprite() -> void:
 	_marce_sprite.play(&"idle_down")
 
 
+func _setup_east_chest() -> void:
+	var opened: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
+	_chest_sprite.texture = _make_tile_atlas(CHEST_OPEN_TILE if opened else CHEST_CLOSED_TILE)
+	_chest_sprite.modulate = Color(0.85, 0.9, 1.0, 0.75) if opened else Color(1.0, 0.92, 0.55, 1.0)
+	_chest_label.text = "Abierto" if opened else "Tesoro"
+
+
 func _connect_interactables() -> void:
 	_marce_zone.connect("interacted", _on_marce_interacted)
 	_save_zone.connect("interacted", _on_save_interacted)
 	_portal_zone.connect("interacted", _on_rift_portal_interacted)
 	_boss_trophy_zone.connect("interacted", _on_boss_trophy_interacted)
-	var unlocked: bool = GameState.is_boss_1_defeated()
-	_boss_trophy.visible = unlocked
-	_boss_trophy_zone.set_deferred("monitoring", unlocked)
-	_boss_trophy_zone.set_deferred("monitorable", unlocked)
+	_chest_zone.connect("interacted", _on_east_chest_interacted)
+	_refresh_portal_state()
+
+	var boss_done: bool = GameState.is_boss_1_defeated()
+	_boss_trophy.visible = boss_done
+	_boss_trophy_zone.set_deferred("monitoring", boss_done)
+	_boss_trophy_zone.set_deferred("monitorable", boss_done)
+
+
+func _refresh_portal_state() -> void:
+	var repaired: bool = bool(GameState.story_flags.get("portal_1_repaired", false))
+	_portal_zone.set_deferred("monitoring", repaired)
+	_portal_zone.set_deferred("monitorable", repaired)
+	_portal_core.color = Color(1.0, 0.164706, 0.521569, 1.0) if repaired else Color(0.28, 0.22, 0.34, 0.8)
 
 
 func _place_player_and_camera() -> void:
-	var center_px: Vector2 = Vector2(
-		float(ROOM_WIDTH) * float(TILE_SIZE.x) * 0.5,
-		float(ROOM_HEIGHT) * float(TILE_SIZE.y) * 0.5 + 16.0
-	)
-	_player.position = center_px
+	var spawn_px: Vector2 = Vector2(15.5 * float(TILE_SIZE.x), 12.5 * float(TILE_SIZE.y))
+	_player.position = spawn_px
 	if _player.has_method("set_spawn_position"):
-		_player.call("set_spawn_position", center_px)
+		_player.call("set_spawn_position", spawn_px)
 	_camera.enabled = true
 	_camera.zoom = Vector2(1.0, 1.0)
 	_camera.offset = Vector2.ZERO
+	_camera.limit_left = 0
+	_camera.limit_top = 0
+	_camera.limit_right = ROOM_WIDTH * TILE_SIZE.x
+	_camera.limit_bottom = ROOM_HEIGHT * TILE_SIZE.y
 	_camera.position_smoothing_enabled = true
 	_camera.position_smoothing_speed = 8.0
 	_camera.make_current()
 	FxHelper.attach_camera_shaker(_camera)
+
+
+func _make_tile_atlas(coords: Vector2i) -> AtlasTexture:
+	var atlas: AtlasTexture = AtlasTexture.new()
+	atlas.atlas = KENNEY_TEX
+	atlas.region = Rect2(coords.x * TILE_SIZE.x, coords.y * TILE_SIZE.y, TILE_SIZE.x, TILE_SIZE.y)
+	return atlas
 
 
 func _on_marce_interacted(_interactor: Node2D) -> void:
@@ -174,6 +336,9 @@ func _on_save_interacted(_interactor: Node2D) -> void:
 
 
 func _on_rift_portal_interacted(_interactor: Node2D) -> void:
+	if not bool(GameState.story_flags.get("portal_1_repaired", false)):
+		EventBus.toast_requested.emit("Despeja los 3 escombros del norte", 2.0)
+		return
 	AudioManager.play_sfx(&"sfx_ui_confirm")
 	SceneRouter.change_scene(RIFT_SCENE)
 
@@ -183,3 +348,16 @@ func _on_boss_trophy_interacted(_interactor: Node2D) -> void:
 		return
 	AudioManager.play_sfx(&"sfx_ui_confirm")
 	SceneRouter.change_scene(BOSS_SCENE)
+
+
+func _on_east_chest_interacted(_interactor: Node2D) -> void:
+	if bool(GameState.story_flags.get("east_wing_chest_opened", false)):
+		EventBus.toast_requested.emit("Cofre vacío", 1.5)
+		return
+	GameState.set_story_flag("east_wing_chest_opened", true)
+	GameState.player_state.add_fragments(40)
+	AudioManager.play_sfx(&"sfx_unlock_major")
+	FxHelper.spawn_burst(self, _chest_sprite.global_position, Color(0.961, 0.722, 0.180, 1.0), 18)
+	_setup_east_chest()
+	EventBus.toast_requested.emit("¡Tesoro del Ala Este descubierto!", 3.0)
+	SaveManager.save_game(GameState.build_save_dict())

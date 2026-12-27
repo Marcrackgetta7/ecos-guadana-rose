@@ -8,8 +8,8 @@ const FRAME_SIZE: Vector2i = Vector2i(32, 32)
 const MOVE_SPEED: float = 96.0
 const ACCELERATION: float = 820.0
 const FRICTION: float = 920.0
-const DASH_SPEED: float = 240.0
-const DASH_DURATION: float = 0.16
+const DASH_SPEED: float = 320.0
+const DASH_DURATION: float = 0.19
 const DASH_COOLDOWN: float = 0.45
 
 const MELEE_DAMAGE: int = 25
@@ -34,6 +34,7 @@ const HURT_KNOCKBACK_SPEED: float = 140.0
 @onready var _interact_prompt: Label = $InteractPrompt
 
 var _spawn_position: Vector2 = Vector2.ZERO
+var _last_safe_position: Vector2 = Vector2.ZERO
 var _facing: Vector2 = Vector2.DOWN
 var _is_dashing: bool = false
 var _dash_timer: float = 0.0
@@ -51,7 +52,10 @@ var _interactables: Array[Area2D] = []
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
 	add_to_group("player")
+	set_collision_mask_value(1, true)
+	set_collision_mask_value(3, true)
 	_spawn_position = global_position
+	_last_safe_position = global_position
 	_sprite.sprite_frames = _build_sprite_frames()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_melee_hitbox.area_entered.connect(_on_melee_area_entered)
@@ -138,8 +142,10 @@ func _start_dash(input_vec: Vector2) -> void:
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = DASH_COOLDOWN
+	_last_safe_position = global_position
 	_dash_direction = (input_vec if input_vec != Vector2.ZERO else _facing).normalized()
 	_facing = _dash_direction
+	set_collision_mask_value(3, false)
 	AudioManager.play_sfx(&"sfx_dash_exec")
 	FxHelper.spawn_burst(get_parent(), global_position, Color(0.0, 0.898, 1.0, 1.0), 8)
 	EventBus.player_dashed.emit()
@@ -147,7 +153,22 @@ func _start_dash(input_vec: Vector2) -> void:
 
 func _end_dash() -> void:
 	_is_dashing = false
+	set_collision_mask_value(3, true)
 	_set_hurtbox_enabled(true)
+	if _is_over_gap(global_position):
+		var safe_tween: Tween = create_tween()
+		safe_tween.tween_property(self, "global_position", _last_safe_position, 0.10)
+
+
+func _is_over_gap(world_pos: Vector2) -> bool:
+	for node: Node in get_tree().get_nodes_in_group("gap_layer"):
+		var gap_layer: TileMapLayer = node as TileMapLayer
+		if gap_layer == null:
+			continue
+		var cell: Vector2i = gap_layer.local_to_map(gap_layer.to_local(world_pos))
+		if gap_layer.get_cell_source_id(cell) != -1:
+			return true
+	return false
 
 
 func _start_melee() -> void:
