@@ -63,6 +63,35 @@ func _ready() -> void:
 	_sprite.play(&"idle_right")
 
 
+func set_camera_limits(left: int, top: int, right: int, bottom: int) -> void:
+	var cam: Camera2D = get_node_or_null("Camera2D") as Camera2D
+	if cam == null:
+		return
+	cam.limit_left = left
+	cam.limit_top = top
+	cam.limit_right = right
+	cam.limit_bottom = bottom
+
+
+func respawn_at(pos: Vector2) -> void:
+	global_position = pos
+	velocity = Vector2.ZERO
+	_invuln_timer = HURT_INVULN_DURATION * float(GameState.get_difficulty_profile().get("iframes_mult", 1.0))
+
+
+func take_hazard_damage(base_dmg: int, respawn_pos: Vector2) -> bool:
+	var profile: Dictionary = GameState.get_difficulty_profile()
+	var scaled_dmg: int = maxi(1, int(round(float(base_dmg) * float(profile.get("damage_taken_mult", 1.0)))))
+	GameState.player_state.apply_damage(scaled_dmg)
+	AudioManager.play_sfx(&"sfx_player_hurt")
+	EventBus.camera_shake_requested.emit(4.5, 0.20)
+	if GameState.player_state.hp <= 0:
+		GameState.player_state.reset_vitals()
+		return true
+	respawn_at(respawn_pos)
+	return false
+
+
 func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
 	var ki_mult: float = float(GameState.get_difficulty_profile().get("ki_regen_mult", 1.0))

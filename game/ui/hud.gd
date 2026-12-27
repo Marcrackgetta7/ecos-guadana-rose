@@ -22,6 +22,7 @@ func _ready() -> void:
 	EventBus.player_fragments_changed.connect(_on_fragments_changed)
 	EventBus.hud_visibility_requested.connect(_on_visibility_requested)
 	EventBus.rift_wave_changed.connect(_on_rift_wave_changed)
+	EventBus.rift_status_changed.connect(_on_rift_status_changed)
 	EventBus.hud_toast_requested.connect(_on_hud_toast_requested)
 	EventBus.boss_encounter_started.connect(_on_boss_started)
 	EventBus.boss_hp_changed.connect(_on_boss_hp_changed)
@@ -72,6 +73,12 @@ func _on_rift_wave_changed(wave: int, total_waves: int, enemies_left: int) -> vo
 		return
 	_wave_badge.visible = true
 	_wave_label.text = "Oleada %d/%d · Enemigos: %d" % [wave, total_waves, enemies_left]
+
+
+func _on_rift_status_changed(text: String, is_visible_flag: bool) -> void:
+	_wave_badge.visible = is_visible_flag
+	if is_visible_flag:
+		_wave_label.text = text
 
 
 func _on_hud_toast_requested(message: String) -> void:
