@@ -1,7 +1,9 @@
 extends Node2D
 
 const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_platformer_packed.png")
-const ENEMY_SIDE_SCENE: PackedScene = preload("res://entities/enemies/EnemySide.tscn")
+const SLIME_SCENE: PackedScene = preload("res://entities/enemies/EnemyGlitchSlime.tscn")
+const SENTINEL_SCENE: PackedScene = preload("res://entities/enemies/EnemyKiSentinel.tscn")
+const TURRET_SCENE: PackedScene = preload("res://entities/enemies/EnemyRiftTurret.tscn")
 const HAZARD_SCRIPT: Script = preload("res://world/interactables/hazard_spikes.gd")
 const CHEST_CLOSED_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/objects/Chest_Closed.png")
 const CHEST_OPEN_TEX: Texture2D = preload("res://assets/tilesets/mini_dungeon/objects/Chest_Open_Empty.png")
@@ -9,7 +11,6 @@ const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
 const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 
 const TILE_SIZE: Vector2i = Vector2i(16, 16)
-const LEVEL_WIDTH: int = 120
 const LEVEL_HEIGHT: int = 18
 const WORLD_WALLS_BIT: int = 1
 const WORLD_ONEWAY_BIT: int = 2
@@ -22,13 +23,7 @@ const CHEST_HP_HEAL: int = 30
 const SOLID_TILE: Vector2i = Vector2i(10, 0)
 const WALL_TILE: Vector2i = Vector2i(11, 0)
 const ONEWAY_TILE: Vector2i = Vector2i(5, 4)
-
-const CHECKPOINTS: Array[Vector2] = [
-	Vector2(48, 200),
-	Vector2(480, 200),
-	Vector2(1024, 200),
-	Vector2(1536, 200)
-]
+const MODULE_POOL: Array[String] = ["spike_bridge", "double_catwalk", "void_gaps", "circuit_bunker", "corrupt_stairs"]
 
 @onready var _backdrop: Node2D = $BackdropLayer
 @onready var _far_parallax: Parallax2D = $FarParallax
@@ -40,15 +35,26 @@ const CHECKPOINTS: Array[Vector2] = [
 @onready var _enemies_root: Node2D = $EnemiesRoot
 @onready var _ambush_root: Node2D = $AmbushRoot
 @onready var _ambush_barrier: StaticBody2D = $AmbushBarrier
-@onready var _player: CharacterBody2D = $PlayerSide
-@onready var _camera: Camera2D = $PlayerSide/Camera2D
+@onready var _chest_root: Node2D = $RewardChest
 @onready var _chest_sprite: Sprite2D = $RewardChest/Sprite2D
 @onready var _chest_zone: Area2D = $RewardChest/InteractZone
+@onready var _boss_portal: Node2D = $BossPortal
 @onready var _boss_portal_zone: Area2D = $BossPortal/InteractZone
+@onready var _return_portal: Node2D = $ReturnPortal
 @onready var _return_portal_zone: Area2D = $ReturnPortal/InteractZone
+@onready var _player: CharacterBody2D = $PlayerSide
+@onready var _camera: Camera2D = $PlayerSide/Camera2D
 
-var _checkpoint_pos: Vector2 = CHECKPOINTS[0]
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+var _seed_str: String = ""
+var _level_width: int = 130
+var _checkpoints: Array[Vector2] = []
+var _checkpoint_pos: Vector2 = Vector2(48, 200)
 var _highest_checkpoint: int = 0
+var _ambush_trigger_x: float = 0.0
+var _ambush_start_x: int = 0
+var _ambush_variant: int = 0
+var _goal_x: float = 0.0
 var _ambush_started: bool = false
 var _ambush_cleared: bool = false
 var _ambush_alive: int = 0
@@ -59,17 +65,19 @@ var _run_start_msec: int = 0
 
 func _ready() -> void:
 	_run_start_msec = Time.get_ticks_msec()
+	_seed_str = GameState.ensure_rift_seed()
+	_rng.seed = hash(_seed_str)
+
 	var tileset: TileSet = _build_tileset()
 	_walls_layer.tile_set = tileset
 	_oneway_layer.tile_set = tileset
 	_decor_layer.tile_set = tileset
+	_generate_procedural_rift()
 	_build_corrupted_background()
-	_populate_level()
 	_build_ambush_barrier()
-	_spawn_initial_enemies()
 	_setup_camera_and_interactables()
 	AudioManager.play_bgm(&"bgm_rift_01")
-	EventBus.rift_status_changed.emit("Grieta 01 · Progreso 0%", true)
+	EventBus.rift_status_changed.emit("Grieta 01 [%s] · 0%%" % _seed_str, true)
 
 
 func _exit_tree() -> void:
@@ -79,9 +87,8 @@ func _exit_tree() -> void:
 func _process(_delta: float) -> void:
 	if not is_instance_valid(_player):
 		return
-
 	_update_checkpoints()
-	if not _ambush_started and _player.global_position.x >= 68.0 * 16.0:
+	if not _ambush_started and _player.global_position.x >= _ambush_trigger_x:
 		_start_ambush()
 
 	if _player.global_position.y > PIT_KILL_Y:
@@ -92,13 +99,166 @@ func _process(_delta: float) -> void:
 			return
 
 	if _ambush_started and not _ambush_cleared:
-		EventBus.rift_status_changed.emit("Emboscada · Enemigos: %d" % _ambush_alive, true)
+		EventBus.rift_status_changed.emit("Emboscada [%s] · Enemigos: %d" % [_seed_str, _ambush_alive], true)
 	else:
-		var pct: int = clampi(int(round((_player.global_position.x / float((LEVEL_WIDTH - 6) * TILE_SIZE.x)) * 100.0)), 0, 100)
-		EventBus.rift_status_changed.emit("Grieta 01 · Progreso %d%%" % pct, true)
-		if not _goal_reported and _player.global_position.x >= 100.0 * 16.0:
+		var pct: int = clampi(int(round((_player.global_position.x / maxf(1.0, _goal_x)) * 100.0)), 0, 100)
+		EventBus.rift_status_changed.emit("Grieta 01 [%s] · %d%%" % [_seed_str, pct], true)
+		if not _goal_reported and _player.global_position.x >= _goal_x:
 			_goal_reported = true
 			_send_telemetry(true)
+
+
+func _generate_procedural_rift() -> void:
+	_walls_layer.clear()
+	_oneway_layer.clear()
+	_decor_layer.clear()
+	_walls_layer.modulate = Color(0.16, 0.45, 0.62, 1.0)
+	_oneway_layer.modulate = Color(0.95, 0.24, 0.56, 1.0)
+	_checkpoints.clear()
+
+	# Left boundary wall
+	for y: int in range(LEVEL_HEIGHT):
+		_walls_layer.set_cell(Vector2i(0, y), 0, WALL_TILE)
+
+	var cursor_x: int = 1
+	# Segment 0 (Fixed Entry: 20 tiles)
+	_checkpoints.append(Vector2((cursor_x + 2) * 16.0, 200.0))
+	_fill_floor(cursor_x, cursor_x + 19)
+	_spawn_enemy(SLIME_SCENE, cursor_x + 14, 13, false)
+	cursor_x += 20
+
+	# Segments 1 & 2 (2 unique modules from pool of 5, 28 tiles each)
+	var pool: Array[String] = MODULE_POOL.duplicate()
+	for _seg: int in range(2):
+		var pick_idx: int = _rng.randi_range(0, pool.size() - 1)
+		var mod_name: String = pool[pick_idx]
+		pool.remove_at(pick_idx)
+		_checkpoints.append(Vector2((cursor_x + 1) * 16.0, 200.0))
+		_build_module(mod_name, cursor_x)
+		cursor_x += 28
+
+	# Segment 3 (Procedural Ambush: 30 tiles, 2 arena variants)
+	_ambush_start_x = cursor_x
+	_ambush_variant = _rng.randi_range(0, 1)
+	_checkpoints.append(Vector2((cursor_x + 1) * 16.0, 200.0))
+	_fill_floor(cursor_x, cursor_x + 29)
+	if _ambush_variant == 0:
+		_fill_oneway(cursor_x + 6, cursor_x + 11, 11)
+		_fill_oneway(cursor_x + 17, cursor_x + 22, 11)
+	else:
+		_fill_oneway(cursor_x + 5, cursor_x + 9, 12)
+		_fill_oneway(cursor_x + 12, cursor_x + 17, 10)
+		_fill_oneway(cursor_x + 20, cursor_x + 24, 12)
+	_ambush_trigger_x = float(cursor_x + 5) * 16.0
+	_ambush_barrier.position = Vector2(float(cursor_x + 27) * 16.0, 160.0)
+	cursor_x += 30
+
+	# Segment 4 (Fixed Pre-Anchor Goal: 22 tiles)
+	_checkpoints.append(Vector2((cursor_x + 1) * 16.0, 200.0))
+	_fill_floor(cursor_x, cursor_x + 21)
+	_chest_root.position = Vector2(float(cursor_x + 5) * 16.0, 216.0)
+	_boss_portal.position = Vector2(float(cursor_x + 12) * 16.0, 200.0)
+	_return_portal.position = Vector2(float(cursor_x + 17) * 16.0, 200.0)
+	_goal_x = float(cursor_x + 4) * 16.0
+	cursor_x += 22
+
+	# Right boundary wall
+	for y: int in range(LEVEL_HEIGHT):
+		_walls_layer.set_cell(Vector2i(cursor_x, y), 0, WALL_TILE)
+	_level_width = cursor_x + 1
+	_checkpoint_pos = _checkpoints[0]
+	_player.position = _checkpoints[0]
+
+
+func _build_module(mod_name: String, x0: int) -> void:
+	# Standard 2-tile seam floor at both ends guaranteeing smooth transitions
+	_fill_floor(x0, x0 + 2)
+	_fill_floor(x0 + 25, x0 + 27)
+	match mod_name:
+		"spike_bridge":
+			_fill_floor(x0 + 5, x0 + 11)
+			_fill_floor(x0 + 14, x0 + 22)
+			_fill_oneway(x0 + 7, x0 + 10, 11)
+			_spawn_spikes(x0 + 8)
+			_spawn_spikes(x0 + 17)
+			_spawn_spikes(x0 + 18)
+			_spawn_enemy(SLIME_SCENE, x0 + 6, 13, false)
+			_spawn_enemy(SLIME_SCENE, x0 + 20, 13, false)
+			_spawn_enemy(SENTINEL_SCENE, x0 + 13, 8, false)
+		"double_catwalk":
+			_fill_floor(x0 + 3, x0 + 24)
+			_fill_oneway(x0 + 6, x0 + 13, 11)
+			_fill_oneway(x0 + 15, x0 + 22, 9)
+			_spawn_enemy(SLIME_SCENE, x0 + 10, 13, false)
+			_spawn_enemy(TURRET_SCENE, x0 + 19, 8, false)
+		"void_gaps":
+			_fill_floor(x0 + 6, x0 + 11)
+			_fill_floor(x0 + 15, x0 + 21)
+			_fill_oneway(x0 + 12, x0 + 14, 12)
+			_spawn_enemy(SENTINEL_SCENE, x0 + 9, 8, false)
+			_spawn_enemy(SENTINEL_SCENE, x0 + 18, 8, false)
+		"circuit_bunker":
+			_fill_floor(x0 + 3, x0 + 24)
+			_walls_layer.set_cell(Vector2i(x0 + 9, 13), 0, SOLID_TILE)
+			_walls_layer.set_cell(Vector2i(x0 + 17, 12), 0, SOLID_TILE)
+			_walls_layer.set_cell(Vector2i(x0 + 17, 13), 0, SOLID_TILE)
+			_spawn_enemy(TURRET_SCENE, x0 + 12, 13, false)
+			_spawn_enemy(TURRET_SCENE, x0 + 21, 13, false)
+			_spawn_enemy(SLIME_SCENE, x0 + 6, 13, false)
+		"corrupt_stairs":
+			_fill_floor(x0 + 3, x0 + 24)
+			_fill_oneway(x0 + 5, x0 + 8, 12)
+			_fill_oneway(x0 + 10, x0 + 14, 10)
+			_fill_oneway(x0 + 16, x0 + 20, 12)
+			_spawn_spikes(x0 + 11)
+			_spawn_spikes(x0 + 12)
+			_spawn_enemy(SLIME_SCENE, x0 + 6, 13, false)
+			_spawn_enemy(SENTINEL_SCENE, x0 + 13, 6, false)
+			_spawn_enemy(TURRET_SCENE, x0 + 19, 11, false)
+
+
+func _start_ambush() -> void:
+	_ambush_started = true
+	_ambush_alive = 0
+	var x0: int = _ambush_start_x
+	_spawn_ambush_enemy(SLIME_SCENE, x0 + 10, 13, false)
+	_spawn_ambush_enemy(SENTINEL_SCENE, x0 + 15, 7, false)
+	_spawn_ambush_enemy(TURRET_SCENE, x0 + 22, 13, true)
+	if GameState.difficulty_id == "cuphead":
+		_spawn_ambush_enemy(SLIME_SCENE, x0 + 18, 10, false)
+	EventBus.hud_toast_requested.emit("¡Emboscada del Firewall!")
+
+
+func _spawn_ambush_enemy(scene: PackedScene, tx: int, ty: int, elite: bool) -> void:
+	var enemy: Node2D = _spawn_enemy(scene, tx, ty, elite, _ambush_root)
+	if enemy != null:
+		_ambush_alive += 1
+		enemy.tree_exited.connect(_on_ambush_enemy_removed)
+
+
+func _spawn_enemy(scene: PackedScene, tx: int, ty: int, elite: bool, parent_node: Node2D = null) -> Node2D:
+	var enemy: Node2D = scene.instantiate() as Node2D
+	if enemy == null:
+		return null
+	enemy.position = Vector2((float(tx) + 0.5) * 16.0, (float(ty) + 0.5) * 16.0)
+	if parent_node != null:
+		parent_node.add_child(enemy)
+	else:
+		_enemies_root.add_child(enemy)
+	if elite and enemy.has_method("configure_as_elite"):
+		enemy.call("configure_as_elite")
+	return enemy
+
+
+func _on_ambush_enemy_removed() -> void:
+	if not is_inside_tree() or _ambush_cleared:
+		return
+	_ambush_alive = maxi(0, _ambush_alive - 1)
+	if _ambush_alive <= 0:
+		_ambush_cleared = true
+		_ambush_barrier.queue_free()
+		AudioManager.play_sfx(&"sfx_unlock_major")
+		EventBus.hud_toast_requested.emit("¡Firewall derribado!")
 
 
 func _build_tileset() -> TileSet:
@@ -110,37 +270,29 @@ func _build_tileset() -> TileSet:
 	tileset.add_physics_layer()
 	tileset.set_physics_layer_collision_layer(1, WORLD_ONEWAY_BIT)
 	tileset.set_physics_layer_collision_mask(1, 0)
-
 	var source: TileSetAtlasSource = TileSetAtlasSource.new()
 	source.texture = KENNEY_TEX
 	source.texture_region_size = TILE_SIZE
-	for coords: Vector2i in [SOLID_TILE, WALL_TILE, ONEWAY_TILE]:
-		source.create_tile(coords)
+	for c: Vector2i in [SOLID_TILE, WALL_TILE, ONEWAY_TILE]:
+		source.create_tile(c)
 	tileset.add_source(source, 0)
-
 	var half: float = float(TILE_SIZE.x) * 0.5
-	var full_poly: PackedVector2Array = PackedVector2Array([
-		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)
-	])
+	var full_poly: PackedVector2Array = PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)])
 	for c: Vector2i in [SOLID_TILE, WALL_TILE]:
 		var td: TileData = source.get_tile_data(c, 0)
 		if td != null:
 			td.add_collision_polygon(0)
 			td.set_collision_polygon_points(0, 0, full_poly)
-
-	var oneway_poly: PackedVector2Array = PackedVector2Array([
-		Vector2(-half, -half), Vector2(half, -half), Vector2(half, 0.0), Vector2(-half, 0.0)
-	])
+	var ow_poly: PackedVector2Array = PackedVector2Array([Vector2(-half, -half), Vector2(half, -half), Vector2(half, 0.0), Vector2(-half, 0.0)])
 	var pd: TileData = source.get_tile_data(ONEWAY_TILE, 0)
 	if pd != null:
 		pd.add_collision_polygon(1)
-		pd.set_collision_polygon_points(1, 0, oneway_poly)
+		pd.set_collision_polygon_points(1, 0, ow_poly)
 		pd.set_collision_polygon_one_way(1, 0, true)
 	return tileset
 
 
 func _build_corrupted_background() -> void:
-	# Sky gradient (Obsidiana #0B0B12 -> Violeta #1A1026) attached to camera later via Canvas/Node
 	var grad: Gradient = Gradient.new()
 	grad.colors = PackedColorArray([Color(0.043137, 0.043137, 0.070588, 1.0), Color(0.101961, 0.062745, 0.149020, 1.0)])
 	var grad_tex: GradientTexture2D = GradientTexture2D.new()
@@ -150,12 +302,10 @@ func _build_corrupted_background() -> void:
 	var sky: Sprite2D = Sprite2D.new()
 	sky.texture = grad_tex
 	sky.centered = false
-	sky.scale = Vector2(float(LEVEL_WIDTH * TILE_SIZE.x) / 64.0, 5.0)
+	sky.scale = Vector2(float(_level_width * TILE_SIZE.x) / 64.0, 5.0)
 	_backdrop.add_child(sky)
 
-	# Far Parallax: fractured monoliths + diagonal #FF2A85 rift crack
-	var monolith_xs: Array[float] = [40.0, 150.0, 290.0, 410.0]
-	for mx: float in monolith_xs:
+	for mx: float in [40.0, 150.0, 290.0, 410.0]:
 		var m: ColorRect = ColorRect.new()
 		m.position = Vector2(mx, 70.0)
 		m.size = Vector2(38.0, 220.0)
@@ -167,9 +317,7 @@ func _build_corrupted_background() -> void:
 	crack.points = PackedVector2Array([Vector2(180, 0), Vector2(215, 65), Vector2(205, 115), Vector2(250, 195)])
 	_far_parallax.add_child(crack)
 
-	# Mid Parallax: circuit pillars with subtle #00E5FF / #FF2A85 traces
-	var pillar_xs: Array[float] = [80.0, 240.0, 390.0]
-	for px: float in pillar_xs:
+	for px: float in [80.0, 240.0, 390.0]:
 		var p: ColorRect = ColorRect.new()
 		p.position = Vector2(px, 90.0)
 		p.size = Vector2(22.0, 200.0)
@@ -180,48 +328,6 @@ func _build_corrupted_background() -> void:
 		trace.default_color = Color(0.0, 0.898039, 1.0, 0.24) if int(px) % 160 == 80 else Color(1.0, 0.164706, 0.521569, 0.24)
 		trace.points = PackedVector2Array([Vector2(px + 11.0, 96.0), Vector2(px + 11.0, 260.0)])
 		_mid_parallax.add_child(trace)
-
-
-func _populate_level() -> void:
-	_walls_layer.clear()
-	_oneway_layer.clear()
-	_decor_layer.clear()
-	_walls_layer.modulate = Color(0.16, 0.45, 0.62, 1.0)
-	_oneway_layer.modulate = Color(0.95, 0.24, 0.56, 1.0)
-
-	# Side boundary walls
-	for y: int in range(LEVEL_HEIGHT):
-		_walls_layer.set_cell(Vector2i(0, y), 0, WALL_TILE)
-		_walls_layer.set_cell(Vector2i(LEVEL_WIDTH - 1, y), 0, WALL_TILE)
-
-	# Tramo 1 (x=1..28): gap at x=18..19 (2 tiles)
-	_fill_floor(1, 17)
-	_fill_floor(20, 28)
-	for x: int in range(10, 14):
-		_walls_layer.set_cell(Vector2i(x, 12), 0, SOLID_TILE)
-		_walls_layer.set_cell(Vector2i(x, 13), 0, SOLID_TILE)
-
-	# Tramo 2 (x=29..62): short gaps (2-3 tiles) + spikes + one-way platforms
-	_fill_floor(29, 34)
-	_fill_floor(38, 46)
-	_fill_floor(50, 56)
-	_fill_floor(59, 62)
-	_fill_oneway(31, 33, 11)
-	_fill_oneway(40, 44, 11)
-	_fill_oneway(46, 48, 12)
-	_fill_oneway(51, 55, 11)
-	_spawn_spikes(41)
-	_spawn_spikes(42)
-	_spawn_spikes(52)
-	_spawn_spikes(53)
-
-	# Tramo 3 (x=63..95): Firewall Ambush arena
-	_fill_floor(63, 95)
-	_fill_oneway(69, 74, 11)
-	_fill_oneway(80, 85, 11)
-
-	# Tramo 4 (x=96..119): Pre-Anchor Safe Goal
-	_fill_floor(96, 118)
 
 
 func _fill_floor(x_start: int, x_end: int) -> void:
@@ -248,10 +354,7 @@ func _spawn_spikes(tile_x: int) -> void:
 	area.add_child(col)
 	var poly: Polygon2D = Polygon2D.new()
 	poly.color = Color(1.0, 0.164706, 0.521569, 1.0)
-	poly.polygon = PackedVector2Array([
-		Vector2(-7, 5), Vector2(-4, -5), Vector2(-1, 5),
-		Vector2(0, -6), Vector2(2, 5), Vector2(5, -5), Vector2(7, 5)
-	])
+	poly.polygon = PackedVector2Array([Vector2(-7, 5), Vector2(-4, -5), Vector2(-1, 5), Vector2(0, -6), Vector2(2, 5), Vector2(5, -5), Vector2(7, 5)])
 	area.add_child(poly)
 	_hazards_root.add_child(area)
 
@@ -269,60 +372,11 @@ func _build_ambush_barrier() -> void:
 	_ambush_barrier.add_child(glow)
 
 
-func _spawn_initial_enemies() -> void:
-	var positions: Array[Vector2] = [
-		Vector2(12.0 * 16.0, 176.0),
-		Vector2(25.0 * 16.0, 208.0),
-		Vector2(33.0 * 16.0, 208.0),
-		Vector2(45.0 * 16.0, 208.0),
-		Vector2(55.0 * 16.0, 208.0)
-	]
-	for pos: Vector2 in positions:
-		var enemy: Node2D = ENEMY_SIDE_SCENE.instantiate() as Node2D
-		if enemy != null:
-			enemy.position = pos
-			_enemies_root.add_child(enemy)
-
-
-func _start_ambush() -> void:
-	_ambush_started = true
-	_ambush_alive = 0
-	var spawns: Array[Vector2] = [
-		Vector2(76.0 * 16.0, 208.0),
-		Vector2(84.0 * 16.0, 208.0),
-		Vector2(82.0 * 16.0, 160.0)
-	]
-	if GameState.difficulty_id == "cuphead":
-		spawns.append(Vector2(72.0 * 16.0, 160.0))
-	for i: int in range(spawns.size()):
-		var enemy: Node2D = ENEMY_SIDE_SCENE.instantiate() as Node2D
-		if enemy == null:
-			continue
-		enemy.position = spawns[i]
-		_ambush_root.add_child(enemy)
-		if i == 2 and enemy.has_method("configure_as_elite"):
-			enemy.call("configure_as_elite")
-		_ambush_alive += 1
-		enemy.tree_exited.connect(_on_ambush_enemy_removed)
-	EventBus.hud_toast_requested.emit("¡Emboscada del Firewall!")
-
-
-func _on_ambush_enemy_removed() -> void:
-	if not is_inside_tree() or _ambush_cleared:
-		return
-	_ambush_alive = maxi(0, _ambush_alive - 1)
-	if _ambush_alive <= 0:
-		_ambush_cleared = true
-		_ambush_barrier.queue_free()
-		AudioManager.play_sfx(&"sfx_unlock_major")
-		EventBus.hud_toast_requested.emit("¡Firewall derribado!")
-
-
 func _update_checkpoints() -> void:
-	for i: int in range(_highest_checkpoint + 1, CHECKPOINTS.size()):
-		if _player.global_position.x >= CHECKPOINTS[i].x:
+	for i: int in range(_highest_checkpoint + 1, _checkpoints.size()):
+		if _player.global_position.x >= _checkpoints[i].x:
 			_highest_checkpoint = i
-			_checkpoint_pos = CHECKPOINTS[i]
+			_checkpoint_pos = _checkpoints[i]
 
 
 func _setup_camera_and_interactables() -> void:
@@ -330,7 +384,7 @@ func _setup_camera_and_interactables() -> void:
 	_camera.zoom = Vector2(1.0, 1.0)
 	_camera.make_current()
 	if _player.has_method("set_camera_limits"):
-		_player.call("set_camera_limits", 0, 0, LEVEL_WIDTH * TILE_SIZE.x, LEVEL_HEIGHT * TILE_SIZE.y)
+		_player.call("set_camera_limits", 0, 0, _level_width * TILE_SIZE.x, LEVEL_HEIGHT * TILE_SIZE.y)
 	FxHelper.attach_camera_shaker(_camera)
 
 	var sparks: CPUParticles2D = CPUParticles2D.new()
@@ -381,7 +435,7 @@ func _send_telemetry(victory: bool) -> void:
 	var duration_sec: int = int(maxf(1.0, float(Time.get_ticks_msec() - _run_start_msec) / 1000.0))
 	SupabaseClient.call_deferred("submit_telemetry_run", {
 		"biome_id": "rift_01",
-		"rift_seed": "rift_01_run_and_gun",
+		"rift_seed": _seed_str,
 		"duration_seconds": duration_sec,
 		"victory": victory,
 		"boss_name": ""

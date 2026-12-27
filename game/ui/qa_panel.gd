@@ -22,6 +22,7 @@ const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 @onready var _btn_toggle_dash: Button = $Panel/VBox/ActionsGrid/ToggleDashButton
 @onready var _btn_cycle_diff: Button = $Panel/VBox/ActionsGrid/CycleDifficultyButton
 @onready var _btn_clear_builds: Button = $Panel/VBox/ActionsGrid/ClearBuildsButton
+@onready var _btn_new_seed: Button = $Panel/VBox/ActionsGrid/NewSeedButton
 @onready var _flags_label: Label = $Panel/VBox/FlagsLabel
 @onready var _telemetry_label: Label = $Panel/VBox/TelemetryLabel
 @onready var _btn_report: Button = $Panel/VBox/SaveReportButton
@@ -42,6 +43,7 @@ func _ready() -> void:
 	_btn_toggle_dash.pressed.connect(_on_toggle_dash_pressed)
 	_btn_cycle_diff.pressed.connect(_on_cycle_difficulty_pressed)
 	_btn_clear_builds.pressed.connect(_on_clear_builds_pressed)
+	_btn_new_seed.pressed.connect(_on_new_seed_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -88,9 +90,10 @@ func _refresh_stats() -> void:
 	_stats_label.text = "HP: %d/%d | Ki: %d/%d | Frag: %d | Dron: %s" % [
 		ps.hp, ps.max_hp, int(round(ps.ki)), int(round(ps.max_ki)), ps.fragments, GameState.drone_name
 	]
-	_flags_label.text = "Dif: %s | dash.exec=%s | Story: %s | FF(%d): %s" % [
+	_flags_label.text = "Dif: %s | dash.exec=%s | Seed: %s | Story: %s | FF(%d): %s" % [
 		GameState.difficulty_id,
 		str(ps.has_dash_exec),
+		GameState.current_rift_seed if not GameState.current_rift_seed.is_empty() else "-",
 		_format_story_flags(),
 		GameState.feature_flags.size(),
 		_format_flags()
@@ -181,6 +184,14 @@ func _on_clear_builds_pressed() -> void:
 	_status_label.text = "Construcciones del Santuario limpiadas"
 
 
+func _on_new_seed_pressed() -> void:
+	var next_seed: String = GameState.generate_new_rift_seed()
+	_status_label.text = "Seed generada: %s" % next_seed
+	visible = false
+	GameState.is_qa_open = false
+	SceneRouter.change_scene(RIFT_SCENE)
+
+
 func _on_save_report_pressed() -> void:
 	var category: String = _category_opt.get_item_text(_category_opt.selected)
 	var note: String = _note_input.text.strip_edges()
@@ -194,7 +205,8 @@ func _on_save_report_pressed() -> void:
 		"player_pos": [snappedf(pos.x, 0.1), snappedf(pos.y, 0.1)],
 		"hp": GameState.player_state.hp,
 		"ki": int(round(GameState.player_state.ki)),
-		"fragments": GameState.player_state.fragments
+		"fragments": GameState.player_state.fragments,
+		"rift_seed": GameState.current_rift_seed
 	}
 
 	var ok: bool = _append_jsonl(report)

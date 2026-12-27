@@ -97,7 +97,7 @@ func submit_qa_report(report: Dictionary) -> void:
 		"scene_name": str(report.get("scene", SceneRouter.current_scene_path)),
 		"player_mode": "top_down",
 		"player_pos": str(report.get("player_pos", "")),
-		"rift_seed": str(report.get("rift_seed", "")),
+		"rift_seed": str(report.get("rift_seed", GameState.current_rift_seed)),
 		"status": "open"
 	}
 	var endpoint: String = "%s/rest/v1/qa_reports" % _url
@@ -112,7 +112,7 @@ func submit_telemetry_run(raw_payload: Dictionary) -> void:
 		"profile_id": str(raw_payload.get("profile_id", GameState.current_profile_id)),
 		"app_version": str(raw_payload.get("app_version", DEFAULT_APP_VERSION)),
 		"biome_id": str(raw_payload.get("biome_id", "rift_01")),
-		"rift_seed": str(raw_payload.get("rift_seed", "")),
+		"rift_seed": str(raw_payload.get("rift_seed", GameState.current_rift_seed)),
 		"duration_seconds": int(raw_payload.get("duration_seconds", 0)),
 		"victory": bool(raw_payload.get("victory", false)),
 		"boss_name": str(raw_payload.get("boss_name", ""))

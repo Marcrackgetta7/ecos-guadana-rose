@@ -55,6 +55,7 @@ var is_on_title: bool = true
 var is_build_mode: bool = false
 var current_profile_id: String = "san_betatester_01"
 var current_scene_path: String = ""
+var current_rift_seed: String = ""
 var difficulty_id: String = DEFAULT_DIFFICULTY_ID
 var drone_name: String = DEFAULT_DRONE_NAME
 var player_state: PlayerStateScript = PlayerStateScript.new()
@@ -128,6 +129,19 @@ func set_drone_name(raw_name: String) -> void:
 		return
 	drone_name = cleaned
 	EventBus.drone_name_changed.emit(drone_name)
+
+
+func generate_new_rift_seed() -> String:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.randomize()
+	current_rift_seed = "R1-%04d" % rng.randi_range(1000, 9999)
+	return current_rift_seed
+
+
+func ensure_rift_seed() -> String:
+	if current_rift_seed.is_empty():
+		return generate_new_rift_seed()
+	return current_rift_seed
 
 
 func set_story_flag(flag_key: String, value: bool) -> void:

@@ -122,6 +122,11 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Limpiar Construcciones"
 
+[node name="NewSeedButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Nueva Seed Grieta"
+
 [node name="FlagsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)
