@@ -8,9 +8,12 @@ const FRAME_SIZE: Vector2i = Vector2i(32, 32)
 const MOVE_SPEED: float = 96.0
 const ACCELERATION: float = 820.0
 const FRICTION: float = 920.0
-const DASH_SPEED: float = 320.0
-const DASH_DURATION: float = 0.19
+const DASH_SPEED: float = 460.0
+const DASH_DURATION: float = 0.12
+const DASH_MAX_DISTANCE: float = 55.2
 const DASH_COOLDOWN: float = 0.45
+const DASH_KI_COST: float = 10.0
+const INPUT_BUFFER_TIME: float = 0.14
 
 const MELEE_DAMAGE: int = 25
 const MELEE_KI_GAIN: float = 10.0
@@ -38,7 +41,11 @@ var _last_safe_position: Vector2 = Vector2.ZERO
 var _facing: Vector2 = Vector2.DOWN
 var _is_dashing: bool = false
 var _dash_timer: float = 0.0
+var _dash_start_pos: Vector2 = Vector2.ZERO
 var _dash_cooldown: float = 0.0
+var _dash_buffer_timer: float = 0.0
+var _melee_buffer_timer: float = 0.0
+var _ki_buffer_timer: float = 0.0
 var _dash_direction: Vector2 = Vector2.DOWN
 var _melee_timer: float = 0.0
 var _melee_cooldown: float = 0.0
@@ -66,6 +73,18 @@ func _ready() -> void:
 	_update_animation(Vector2.ZERO)
 
 
+func _input(event: InputEvent) -> void:
+	if GameState.is_gameplay_blocked():
+		return
+	if event.is_action_pressed("dash"):
+		_dash_buffer_timer = INPUT_BUFFER_TIME
+	elif not GameState.is_build_mode:
+		if event.is_action_pressed("attack_melee"):
+			_melee_buffer_timer = INPUT_BUFFER_TIME
+		elif event.is_action_pressed("attack_ki"):
+			_ki_buffer_timer = INPUT_BUFFER_TIME
+
+
 func set_spawn_position(pos: Vector2) -> void:
 	_spawn_position = pos
 
@@ -91,8 +110,8 @@ func _physics_process(delta: float) -> void:
 	elif _is_dashing:
 		_dash_timer -= delta
 		velocity = _dash_direction * DASH_SPEED
-		if _dash_timer <= 0.0:
-			_end_dash()
+		if _dash_timer <= 0.0 or global_position.distance_to(_dash_start_pos) >= DASH_MAX_DISTANCE:
+			_end_dash(input_vec)
 	else:
 		if Input.is_action_just_pressed("interact") and closest != null:
 			closest.call("interact", self)
@@ -112,6 +131,9 @@ func _physics_process(delta: float) -> void:
 
 func _tick_timers(delta: float) -> void:
 	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
+	_dash_buffer_timer = maxf(0.0, _dash_buffer_timer - delta)
+	_melee_buffer_timer = maxf(0.0, _melee_buffer_timer - delta)
+	_ki_buffer_timer = maxf(0.0, _ki_buffer_timer - delta)
 	_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
 	if _melee_timer > 0.0:
 		_melee_timer -= delta
@@ -122,14 +144,22 @@ func _tick_timers(delta: float) -> void:
 
 
 func _handle_actions(input_vec: Vector2) -> void:
-	if Input.is_action_just_pressed("dash") and GameState.player_state.has_dash_exec and _dash_cooldown <= 0.0:
-		_start_dash(input_vec)
-		return
+	if _dash_buffer_timer > 0.0 and _dash_cooldown <= 0.0:
+		var has_oc: bool = GameState.player_state.has_dash_overclock
+		if has_oc or GameState.player_state.consume_ki(DASH_KI_COST):
+			_dash_buffer_timer = 0.0
+			_melee_timer = 0.0
+			_set_melee_active(false)
+			_start_dash(input_vec)
+			return
+		_dash_buffer_timer = 0.0
 	if GameState.is_build_mode:
 		return
-	if Input.is_action_just_pressed("attack_melee") and _melee_cooldown <= 0.0:
+	if _melee_buffer_timer > 0.0 and _melee_cooldown <= 0.0:
+		_melee_buffer_timer = 0.0
 		_start_melee()
-	elif Input.is_action_just_pressed("attack_ki"):
+	elif _ki_buffer_timer > 0.0:
+		_ki_buffer_timer = 0.0
 		_fire_ki_bolt()
 
 
@@ -139,20 +169,23 @@ func _get_move_input() -> Vector2:
 
 
 func _start_dash(input_vec: Vector2) -> void:
+	var has_oc: bool = GameState.player_state.has_dash_overclock
 	_is_dashing = true
+	_dash_start_pos = global_position
 	_dash_timer = DASH_DURATION
-	_dash_cooldown = DASH_COOLDOWN
+	_dash_cooldown = DASH_COOLDOWN * (0.75 if has_oc else 1.0)
 	_last_safe_position = global_position
 	_dash_direction = (input_vec if input_vec != Vector2.ZERO else _facing).normalized()
 	_facing = _dash_direction
 	set_collision_mask_value(3, false)
 	AudioManager.play_sfx(&"sfx_dash_exec")
-	FxHelper.spawn_burst(get_parent(), global_position, Color(0.0, 0.898, 1.0, 1.0), 8)
+	FxHelper.spawn_burst(get_parent(), global_position, Color(0.96, 0.72, 0.18, 1.0) if has_oc else Color(0.0, 0.898, 1.0, 1.0), 14 if has_oc else 8)
 	EventBus.player_dashed.emit()
 
 
-func _end_dash() -> void:
+func _end_dash(input_vec: Vector2 = Vector2.ZERO) -> void:
 	_is_dashing = false
+	velocity = input_vec * MOVE_SPEED if input_vec != Vector2.ZERO else Vector2.ZERO
 	set_collision_mask_value(3, true)
 	_set_hurtbox_enabled(true)
 	if _is_over_gap(global_position):
@@ -235,6 +268,7 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 	var scaled_dmg: int = maxi(1, int(round(float(dmg) * float(profile.get("damage_taken_mult", 1.0)))))
 	var invuln_dur: float = HURT_INVULN_DURATION * float(profile.get("iframes_mult", 1.0))
 	GameState.player_state.apply_damage(scaled_dmg)
+	EventBus.drone_expression_changed.emit("glitch", 0.55)
 	AudioManager.play_sfx(&"sfx_player_hurt")
 	EventBus.camera_shake_requested.emit(4.0, 0.18)
 	GameState.trigger_hitstop(0.045, 0.08)

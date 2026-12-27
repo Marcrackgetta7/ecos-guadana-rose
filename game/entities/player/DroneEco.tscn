@@ -1,0 +1,78 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://entities/player/drone_eco.gd" id="1_drone"]
+
+[node name="DroneEco" type="Node2D"]
+z_index = 4
+script = ExtResource("1_drone")
+
+[node name="ChassisRoot" type="Node2D" parent="."]
+
+[node name="Thruster" type="Polygon2D" parent="ChassisRoot"]
+color = Color(0, 0.898039, 1, 0.85)
+polygon = PackedVector2Array(-3, 6, 3, 6, 1, 11, -1, 11)
+
+[node name="Halo" type="Polygon2D" parent="ChassisRoot"]
+color = Color(0.960784, 0.721569, 0.180392, 0.92)
+polygon = PackedVector2Array(-9, -4, -6, -8, 6, -8, 9, -4, 9, 4, 6, 7, -6, 7, -9, 4)
+
+[node name="Body" type="Polygon2D" parent="ChassisRoot"]
+color = Color(0.086275, 0.086275, 0.133333, 1)
+polygon = PackedVector2Array(-7, -3, -5, -6, 5, -6, 7, -3, 7, 3, 5, 5, -5, 5, -7, 3)
+
+[node name="VisorBg" type="Polygon2D" parent="ChassisRoot"]
+color = Color(0.03, 0.04, 0.08, 1)
+polygon = PackedVector2Array(-5, -3, 5, -3, 5, 3, -5, 3)
+
+[node name="EyeLeft" type="ColorRect" parent="ChassisRoot"]
+offset_left = -4.0
+offset_top = -1.5
+offset_right = -1.0
+offset_bottom = 1.5
+mouse_filter = 2
+color = Color(0, 0.898039, 1, 1)
+
+[node name="EyeRight" type="ColorRect" parent="ChassisRoot"]
+offset_left = 1.0
+offset_top = -1.5
+offset_right = 4.0
+offset_bottom = 1.5
+mouse_filter = 2
+color = Color(0, 0.898039, 1, 1)
+
+[node name="ExprLabel" type="Label" parent="ChassisRoot"]
+visible = false
+offset_left = -10.0
+offset_top = -7.0
+offset_right = 14.0
+offset_bottom = 9.0
+scale = Vector2(0.75, 0.75)
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 11
+text = "!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="BubblePanel" type="PanelContainer" parent="."]
+visible = false
+z_index = 20
+offset_left = -64.0
+offset_top = -34.0
+offset_right = 64.0
+offset_bottom = -12.0
+scale = Vector2(0.72, 0.72)
+pivot_offset = Vector2(64, 22)
+mouse_filter = 2
+
+[node name="BubbleLabel" type="Label" parent="BubblePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.96, 0.9, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 11
+text = "..."
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2

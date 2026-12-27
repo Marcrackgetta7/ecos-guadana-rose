@@ -2,6 +2,7 @@ extends Node2D
 
 const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_colored_packed.png")
 const MARCE_IDLE_TEX: Texture2D = preload("res://assets/sprites/greybox/marce_blue/idle.png")
+const DRONE_SCENE: PackedScene = preload("res://entities/player/DroneEco.tscn")
 const INTERACT_SCRIPT: Script = preload("res://world/interactables/interactable_spot.gd")
 const LOCALIZATION_PATH: String = "res://data/localization/es_san.json"
 const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
@@ -57,6 +58,7 @@ const DEBRIS_CELLS: Array[Vector2i] = [Vector2i(14, 6), Vector2i(15, 6), Vector2
 @onready var _chest_zone: Area2D = $EastWingChest/InteractZone
 
 var _debris_nodes: Dictionary = {}
+var _drone: Node2D = null
 
 
 func _ready() -> void:
@@ -68,10 +70,31 @@ func _ready() -> void:
 	_populate_hub()
 	_setup_debris()
 	_setup_marce_sprite()
+	_setup_drone()
 	_setup_east_chest()
 	_connect_interactables()
 	_place_player_and_camera()
+	EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	AudioManager.play_sanctuary_playlist()
+
+
+func _exit_tree() -> void:
+	if EventBus.dialogue_finished.is_connected(_on_dialogue_finished):
+		EventBus.dialogue_finished.disconnect(_on_dialogue_finished)
+
+
+func _setup_drone() -> void:
+	_drone = DRONE_SCENE.instantiate() as Node2D
+	if _drone == null:
+		return
+	add_child(_drone)
+	if bool(GameState.story_flags.get("marce_kidnapped", false)):
+		_drone.set("resting_mode", false)
+		_drone.call("set_target", _player)
+		_drone.global_position = _player.global_position + Vector2(-16.0, -14.0)
+	else:
+		_drone.set("resting_mode", true)
+		_drone.global_position = Vector2(276.0, 152.0)
 
 
 func _build_tileset() -> TileSet:
@@ -227,6 +250,8 @@ func _on_debris_interacted(_interactor: Node2D, debris_id: String) -> void:
 	GameState.player_state.add_fragments(5)
 	AudioManager.play_sfx(&"sfx_build_clear")
 	FxHelper.spawn_burst(self, burst_pos, Color(1.0, 0.165, 0.522, 1.0), 12)
+	EventBus.drone_expression_changed.emit("happy", 2.4)
+	EventBus.drone_bubble_requested.emit("¡Escombro despejado, mi amor!", 2.5)
 
 	if _debris_nodes.is_empty():
 		GameState.set_story_flag("portal_1_repaired", true)
@@ -311,21 +336,16 @@ func _make_tile_atlas(coords: Vector2i) -> AtlasTexture:
 
 
 func _on_marce_interacted(_interactor: Node2D) -> void:
-	var speaker: String = "Marce"
-	var lines: Array[String] = []
-	if FileAccess.file_exists(LOCALIZATION_PATH):
-		var file: FileAccess = FileAccess.open(LOCALIZATION_PATH, FileAccess.READ)
-		if file != null:
-			var json: JSON = JSON.new()
-			if json.parse(file.get_as_text()) == OK and json.data is Dictionary:
-				var dict: Dictionary = json.data as Dictionary
-				speaker = str(dict.get("marce_speaker", "Marce"))
-				var raw_lines: Variant = dict.get("marce_intro", [])
-				if raw_lines is Array:
-					for entry: Variant in raw_lines as Array:
-						lines.append(str(entry))
-			file.close()
-	EventBus.dialogue_requested.emit(speaker, lines)
+	if bool(GameState.story_flags.get("prologue_completed", false)):
+		EventBus.dialogue_requested.emit("sanctuary_idle_marce")
+	else:
+		EventBus.dialogue_requested.emit("scene_1_1_prologue")
+
+
+func _on_dialogue_finished(sequence_id: String) -> void:
+	if sequence_id == "scene_1_1_prologue":
+		GameState.set_story_flag("prologue_completed", true)
+		SaveManager.save_game(GameState.build_save_dict())
 
 
 func _on_save_interacted(_interactor: Node2D) -> void:
@@ -333,6 +353,9 @@ func _on_save_interacted(_interactor: Node2D) -> void:
 	AudioManager.play_sfx(&"sfx_ui_confirm")
 	if ok:
 		EventBus.toast_requested.emit("Partida guardada", 2.0)
+		if bool(GameState.story_flags.get("marce_kidnapped", false)):
+			EventBus.drone_expression_changed.emit("happy", 2.2)
+			EventBus.drone_bubble_requested.emit("¡Progreso a salvo, mi vida!", 2.6)
 
 
 func _on_rift_portal_interacted(_interactor: Node2D) -> void:

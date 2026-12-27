@@ -51,6 +51,8 @@ func _toggle_pause() -> void:
 	GameState.set_paused(next_paused)
 	if next_paused:
 		_sync_controls()
+	else:
+		get_viewport().gui_release_focus()
 	AudioManager.play_sfx(&"sfx_ui_confirm")
 
 

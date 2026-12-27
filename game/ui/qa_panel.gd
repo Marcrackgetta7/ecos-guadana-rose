@@ -23,7 +23,18 @@ const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 @onready var _btn_cycle_diff: Button = $Panel/VBox/ActionsGrid/CycleDifficultyButton
 @onready var _btn_clear_builds: Button = $Panel/VBox/ActionsGrid/ClearBuildsButton
 @onready var _btn_new_seed: Button = $Panel/VBox/ActionsGrid/NewSeedButton
+@onready var _btn_cycle_expr: Button = $Panel/VBox/ActionsGrid/CycleDroneExprButton
+@onready var _btn_preview_dlg: Button = $Panel/VBox/ActionsGrid/PreviewDialogueButton
 @onready var _flags_label: Label = $Panel/VBox/FlagsLabel
+
+const DRONE_EXPRS: Array[String] = ["normal", "happy", "alert", "glitch", "debug"]
+const DLG_SEQS: Array[String] = [
+	"scene_1_1_prologue", "scene_1_2_black_invasion", "scene_1_3_drone_wakeup",
+	"scene_1_4_rift_entry", "scene_1_5_boss_intro", "scene_1_6_boss_victory",
+	"sanctuary_idle_marce", "sanctuary_idle_drone"
+]
+var _expr_idx: int = 0
+var _dlg_idx: int = 0
 @onready var _telemetry_label: Label = $Panel/VBox/TelemetryLabel
 @onready var _btn_report: Button = $Panel/VBox/SaveReportButton
 
@@ -44,6 +55,8 @@ func _ready() -> void:
 	_btn_cycle_diff.pressed.connect(_on_cycle_difficulty_pressed)
 	_btn_clear_builds.pressed.connect(_on_clear_builds_pressed)
 	_btn_new_seed.pressed.connect(_on_new_seed_pressed)
+	_btn_cycle_expr.pressed.connect(_on_cycle_drone_expr_pressed)
+	_btn_preview_dlg.pressed.connect(_on_preview_dialogue_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -67,12 +80,15 @@ func _on_qa_toggled() -> void:
 	if visible:
 		_status_label.text = ""
 		_refresh_stats()
+	else:
+		get_viewport().gui_release_focus()
 
 
 func _on_close_requested() -> void:
 	if visible:
 		visible = false
 		GameState.is_qa_open = false
+		get_viewport().gui_release_focus()
 
 
 func _refresh_stats() -> void:
@@ -90,9 +106,9 @@ func _refresh_stats() -> void:
 	_stats_label.text = "HP: %d/%d | Ki: %d/%d | Frag: %d | Dron: %s" % [
 		ps.hp, ps.max_hp, int(round(ps.ki)), int(round(ps.max_ki)), ps.fragments, GameState.drone_name
 	]
-	_flags_label.text = "Dif: %s | dash.exec=%s | Seed: %s | Story: %s | FF(%d): %s" % [
+	_flags_label.text = "Dif: %s | overclock=%s | Seed: %s | Story: %s | FF(%d): %s" % [
 		GameState.difficulty_id,
-		str(ps.has_dash_exec),
+		str(ps.has_dash_overclock),
 		GameState.current_rift_seed if not GameState.current_rift_seed.is_empty() else "-",
 		_format_story_flags(),
 		GameState.feature_flags.size(),
@@ -161,8 +177,8 @@ func _on_reset_boss_pressed() -> void:
 
 
 func _on_toggle_dash_pressed() -> void:
-	GameState.player_state.has_dash_exec = not GameState.player_state.has_dash_exec
-	_status_label.text = "dash.exec = %s" % str(GameState.player_state.has_dash_exec)
+	GameState.player_state.has_dash_overclock = not GameState.player_state.has_dash_overclock
+	_status_label.text = "overclock.sys = %s" % str(GameState.player_state.has_dash_overclock)
 	_refresh_stats()
 
 
@@ -189,7 +205,25 @@ func _on_new_seed_pressed() -> void:
 	_status_label.text = "Seed generada: %s" % next_seed
 	visible = false
 	GameState.is_qa_open = false
+	get_viewport().gui_release_focus()
 	SceneRouter.change_scene(RIFT_SCENE)
+
+
+func _on_cycle_drone_expr_pressed() -> void:
+	var expr: String = DRONE_EXPRS[_expr_idx % DRONE_EXPRS.size()]
+	_expr_idx += 1
+	EventBus.drone_expression_changed.emit(expr, 3.0)
+	EventBus.drone_bubble_requested.emit("Visor: %s" % expr, 2.2)
+	_status_label.text = "Visor dron = %s" % expr
+
+
+func _on_preview_dialogue_pressed() -> void:
+	var seq: String = DLG_SEQS[_dlg_idx % DLG_SEQS.size()]
+	_dlg_idx += 1
+	visible = false
+	GameState.is_qa_open = false
+	get_viewport().gui_release_focus()
+	EventBus.dialogue_requested.emit(seq)
 
 
 func _on_save_report_pressed() -> void:

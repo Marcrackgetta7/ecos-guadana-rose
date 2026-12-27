@@ -110,7 +110,7 @@ text = "Reiniciar Progreso Jefe 01"
 [node name="ToggleDashButton" type="Button" parent="Panel/VBox/ActionsGrid"]
 layout_mode = 2
 size_flags_horizontal = 3
-text = "Toggle dash.exec"
+text = "Toggle overclock.sys"
 
 [node name="CycleDifficultyButton" type="Button" parent="Panel/VBox/ActionsGrid"]
 layout_mode = 2
@@ -126,6 +126,16 @@ text = "Limpiar Construcciones"
 layout_mode = 2
 size_flags_horizontal = 3
 text = "Nueva Seed Grieta"
+
+[node name="CycleDroneExprButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ciclar Visor Dron"
+
+[node name="PreviewDialogueButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Probar Diálogo Acto 1"
 
 [node name="FlagsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2

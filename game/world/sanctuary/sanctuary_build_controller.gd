@@ -1,6 +1,13 @@
 extends Node2D
 
 const CATALOG_PATH: String = "res://data/sanctuary_build_catalog.json"
+const BUILD_BUBBLES: Array[String] = [
+	"¡Qué bien te quedó eso, mi amor!",
+	"Sin bugs visuales... ¡puro arte!",
+	"¿Hacemos un commit después?",
+	"Mi ingeniera favorita en acción ^_^",
+	"Aquí vigilando tus cables, mi vida."
+]
 const TILE_SIZE: int = 16
 const COLOR_VALID: Color = Color(0.0, 0.898039, 1.0, 0.85)
 const COLOR_INVALID: Color = Color(0.901961, 0.223529, 0.337255, 0.85)
@@ -223,6 +230,9 @@ func _try_place(cell: Vector2i) -> void:
 		"cell_x": cell.x, "cell_y": cell.y, "x": cell.x, "y": cell.y, "layer": layer_name
 	})
 	AudioManager.play_sfx(&"sfx_build_place")
+	if GameState.sanctuary_placed_props.size() == 1 or randf() < 0.25:
+		EventBus.drone_expression_changed.emit("happy", 2.2)
+		EventBus.drone_bubble_requested.emit(BUILD_BUBBLES[randi() % BUILD_BUBBLES.size()], 2.8)
 
 
 func _try_remove(cell: Vector2i) -> void:

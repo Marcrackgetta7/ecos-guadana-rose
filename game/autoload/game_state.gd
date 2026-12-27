@@ -8,43 +8,43 @@ const MAX_DRONE_NAME_LENGTH: int = 18
 const DIFFICULTY_ORDER: Array[String] = ["story", "normal", "cuphead"]
 const DIFFICULTY_PROFILES: Dictionary = {
 	"story": {
-		"label": "Historia · Escudo Eco",
+		"label": "Historia · Fácil",
 		"description": "Enemigos más lentos y escudo extra para priorizar la historia.",
-		"enemy_hp_mult": 0.75,
-		"damage_taken_mult": 0.6,
+		"enemy_hp_mult": 0.70,
+		"damage_taken_mult": 0.55,
 		"enemy_speed_mult": 0.85,
-		"enemy_cooldown_mult": 1.25,
-		"ki_regen_mult": 1.3,
-		"iframes_mult": 1.2,
+		"enemy_cooldown_mult": 1.30,
+		"ki_regen_mult": 1.35,
+		"iframes_mult": 1.25,
 		"projectile_speed_mult": 0.85,
-		"telegraph_mult": 1.15,
-		"enemy_knockback_mult": 1.1
+		"telegraph_mult": 1.25,
+		"enemy_knockback_mult": 1.15
 	},
 	"normal": {
 		"label": "Estándar",
 		"description": "Desafío equilibrado con el ritmo original de combate.",
-		"enemy_hp_mult": 1.25,
-		"damage_taken_mult": 1.45,
-		"enemy_speed_mult": 1.2,
-		"enemy_cooldown_mult": 0.78,
-		"ki_regen_mult": 0.7,
-		"iframes_mult": 0.85,
-		"projectile_speed_mult": 1.15,
-		"telegraph_mult": 0.85,
-		"enemy_knockback_mult": 0.75
+		"enemy_hp_mult": 1.00,
+		"damage_taken_mult": 1.00,
+		"enemy_speed_mult": 1.00,
+		"enemy_cooldown_mult": 1.00,
+		"ki_regen_mult": 1.00,
+		"iframes_mult": 1.00,
+		"projectile_speed_mult": 1.00,
+		"telegraph_mult": 1.00,
+		"enemy_knockback_mult": 0.90
 	},
 	"cuphead": {
 		"label": "Experto · Cuphead",
-		"description": "Enemigos letales (~3 golpes = muerte), Ki limitado y ventanas mínimas.",
-		"enemy_hp_mult": 1.65,
-		"damage_taken_mult": 2.3,
-		"enemy_speed_mult": 1.45,
-		"enemy_cooldown_mult": 0.5,
-		"ki_regen_mult": 0.2,
-		"iframes_mult": 0.52,
-		"projectile_speed_mult": 1.45,
-		"telegraph_mult": 0.58,
-		"enemy_knockback_mult": 0.3
+		"description": "Desafío exigente, reflejos rápidos y gestión activa de Ki.",
+		"enemy_hp_mult": 1.45,
+		"damage_taken_mult": 1.95,
+		"enemy_speed_mult": 1.35,
+		"enemy_cooldown_mult": 0.58,
+		"ki_regen_mult": 0.30,
+		"iframes_mult": 0.62,
+		"projectile_speed_mult": 1.35,
+		"telegraph_mult": 0.68,
+		"enemy_knockback_mult": 0.40
 	}
 }
 
@@ -65,6 +65,9 @@ var story_flags: Dictionary = {
 	"prologue_completed": false,
 	"marce_kidnapped": false,
 	"portal_1_repaired": false,
+	"rift_1_intro_seen": false,
+	"boss_1_intro_seen": false,
+	"boss_1_victory_seen": false,
 	"boss_1_defeated": false,
 	"valentine_letter_read": false,
 	"east_wing_chest_opened": false
@@ -200,16 +203,19 @@ func build_save_dict() -> Dictionary:
 	ps_dict["max_ki"] = int(round(player_state.max_ki))
 	ps_dict["current_ki"] = int(round(player_state.ki))
 	ps_dict["fragments"] = player_state.fragments
-	ps_dict["has_dash_exec"] = player_state.has_dash_exec
+	ps_dict["has_dash_exec"] = true
+	ps_dict["has_dash_overclock"] = player_state.has_dash_overclock
 	ps_dict["dragon_balls"] = player_state.dragon_balls.duplicate()
 	var skills: Array = []
 	var existing_skills: Variant = ps_dict.get("unlocked_skills", [])
 	if existing_skills is Array:
 		skills = (existing_skills as Array).duplicate()
-	if player_state.has_dash_exec and not skills.has("dash.exec"):
+	if not skills.has("dash.exec"):
 		skills.append("dash.exec")
-	elif not player_state.has_dash_exec and skills.has("dash.exec"):
-		skills.erase("dash.exec")
+	if player_state.has_dash_overclock and not skills.has("overclock.sys"):
+		skills.append("overclock.sys")
+	elif not player_state.has_dash_overclock and skills.has("overclock.sys"):
+		skills.erase("overclock.sys")
 	ps_dict["unlocked_skills"] = skills
 	data["player_state"] = ps_dict
 
@@ -238,6 +244,9 @@ func reset_session() -> void:
 		"prologue_completed": false,
 		"marce_kidnapped": false,
 		"portal_1_repaired": false,
+		"rift_1_intro_seen": false,
+		"boss_1_intro_seen": false,
+		"boss_1_victory_seen": false,
 		"boss_1_defeated": false,
 		"valentine_letter_read": false,
 		"east_wing_chest_opened": false

@@ -1,0 +1,196 @@
+{
+  "schema_version": 1,
+  "sequences": {
+    "scene_1_1_prologue": [
+      {
+        "speaker": "Marce",
+        "expression": "happy",
+        "drone_expression": "normal",
+        "text": "¡Por fin, mi amor! Terminé de soldar los sensores del prototipo {drone_name} y... milagro oficial: no quemé ningún cable."
+      },
+      {
+        "speaker": "San",
+        "expression": "affectionate",
+        "drone_expression": "happy",
+        "text": "¿Ni uno solo? Te voy a enmarcar el cautín. Deja ver si el script de voz en Python compila sin errores."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "happy",
+        "drone_expression": "happy",
+        "text": "[BOOT_OK] Hola, mi ingeniera favorita. Confirmado: tu novio sigue enamorado al 100.0% y sin memory leaks."
+      },
+      {
+        "speaker": "Marce",
+        "expression": "affectionate",
+        "drone_expression": "happy",
+        "text": "Oye, ese mensaje era sorpresa para la Terminal del Núcleo este 14 de febrero... Pero sí, te quiero muchísimo, mi programadora."
+      },
+      {
+        "speaker": "Marce",
+        "expression": "normal",
+        "drone_expression": "normal",
+        "text": "Cuando quieras, acércate al Núcleo a la derecha y guarda nuestra partida. Tengo una carta especial esperándote."
+      }
+    ],
+    "scene_1_2_black_invasion": [
+      {
+        "speaker": "Sistema",
+        "expression": "alert",
+        "drone_expression": "glitch",
+        "text": "[ALERTA CRÍTICA] Brecha temporal no autorizada detectada sobre el Santuario."
+      },
+      {
+        "speaker": "Black",
+        "expression": "serious",
+        "drone_expression": "glitch",
+        "text": "Patético... Mortales jugando con algoritmos y chatarra para torcer el tejido del tiempo."
+      },
+      {
+        "speaker": "Marce",
+        "expression": "alert",
+        "drone_expression": "alert",
+        "text": "¡San, retrocede! ¡Mi amor, no te acerques a la grieta!"
+      },
+      {
+        "speaker": "Marce",
+        "expression": "serious",
+        "drone_expression": "glitch",
+        "text": "¡Voy a volcar mi respaldo de conciencia en {drone_name} ahora mismo! Si me arrastra la Grieta Cero, no dejes caer el Santuario."
+      },
+      {
+        "speaker": "Black",
+        "expression": "serious",
+        "drone_expression": "glitch",
+        "text": "Su pequeño vínculo es un error de sintaxis. Ven aquí."
+      },
+      {
+        "speaker": "San",
+        "expression": "alert",
+        "drone_expression": "alert",
+        "text": "¡MARCE! ¡Suelta a mi novio!"
+      }
+    ],
+    "scene_1_3_drone_wakeup": [
+      {
+        "speaker": "{drone_name}",
+        "expression": "glitch",
+        "drone_expression": "glitch",
+        "text": "[REBOOT...] Ay, mi cabeza... o bueno, mi placa madre. ¿San? ¿Mi amor, estás entera?"
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "alert",
+        "drone_expression": "alert",
+        "text": "Black se llevó mi versión de carne y hueso y dejó el taller hecho un traceback gigante."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "happy",
+        "drone_expression": "happy",
+        "text": "La buena noticia: tu código de respaldo compiló a la primera. Ahora tienes a tu novio en edición portátil de bolsillo."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "normal",
+        "drone_expression": "normal",
+        "text": "Despeja los 3 escombros corruptos del norte con [E] para reabrir la Grieta 01. ¡Vamos a rescatarme, mi ingeniera!"
+      }
+    ],
+    "scene_1_4_rift_entry": [
+      {
+        "speaker": "{drone_name}",
+        "expression": "alert",
+        "drone_expression": "alert",
+        "text": "Entrando en la Rama Corrupta... Todo aquí está aplastado en 2D y lleno de procesos hostiles."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "normal",
+        "drone_expression": "normal",
+        "text": "Recuerda: tu dash [Shift / L] ya está activo desde siempre, y el melee [J] recarga Ki rápido."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "happy",
+        "drone_expression": "happy",
+        "text": "Yo cubro tu hombro y vigilo las señales. Tú puedes con esto, mi amor."
+      }
+    ],
+    "scene_1_5_boss_intro": [
+      {
+        "speaker": "Sistema",
+        "expression": "alert",
+        "drone_expression": "alert",
+        "text": "ALERTA: COMPRESIÓN DIMENSIONAL 2D DETECTADA · ANCLAJE DE GRAVEDAD 01."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "alert",
+        "drone_expression": "alert",
+        "text": "¡Cuidado! Ese es El Centinela del Tajo. Su guadaña carga energía Rosé y no te va a dejar campear arriba."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "affectionate",
+        "drone_expression": "normal",
+        "text": "Lee sus destellos, castiga sus pausas y confía en tus reflejos. ¡Demuéstrale quién manda en este compilador, mi vida!"
+      }
+    ],
+    "scene_1_6_boss_victory": [
+      {
+        "speaker": "{drone_name}",
+        "expression": "happy",
+        "drone_expression": "happy",
+        "text": "¡¡LO LOGRASTE, MI AMOR!! ¡overclock.sys compilado y primera Esfera del Deseo asegurada!"
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "affectionate",
+        "drone_expression": "happy",
+        "text": "Acabo de recuperar mi primer bloque de memoria... Me acordé de cómo te ríes cuando por fin pasa un test en verde."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "normal",
+        "drone_expression": "normal",
+        "text": "Ahora tu dash no cuesta Ki y recarga 25% más rápido. Y oye... creo que el Ala Este del Santuario guarda una sorpresa."
+      }
+    ],
+    "sanctuary_idle_marce": [
+      {
+        "speaker": "Marce",
+        "expression": "affectionate",
+        "drone_expression": "happy",
+        "text": "Puedes construir lo que quieras en el claro del oeste con [B]. Me encanta verte diseñar nuestro pequeño rincón."
+      },
+      {
+        "speaker": "Marce",
+        "expression": "happy",
+        "drone_expression": "normal",
+        "text": "Si quieres probar la Grieta 01, despeja los 3 escombros del norte con [E]. ¡Yo cuido el café y el cautín!"
+      }
+    ],
+    "sanctuary_idle_drone": [
+      {
+        "speaker": "{drone_name}",
+        "expression": "happy",
+        "drone_expression": "happy",
+        "text": "Diagnóstico del corazón: 999% estable cuando estás cerca, mi programadora favorita."
+      },
+      {
+        "speaker": "{drone_name}",
+        "expression": "normal",
+        "drone_expression": "normal",
+        "text": "Si ya tienes fuerza suficiente, cruza el río del Ala Este con dash [Shift / L]. Siento una señal dorada ahí."
+      }
+    ]
+  },
+  "drone_bubbles": [
+    "¡Qué bien te quedó eso, mi amor!",
+    "Sin bugs visuales... ¡puro arte!",
+    "¿Hacemos un commit después?",
+    "Mi ingeniera favorita en acción ^_^",
+    "Aquí vigilando tus cables, mi vida."
+  ]
+}

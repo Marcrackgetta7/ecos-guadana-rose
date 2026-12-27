@@ -3,30 +3,56 @@
 [ext_resource type="Script" path="res://entities/bosses/boss_01_echo.gd" id="1_boss"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
-radius = 6.0
-height = 18.0
+radius = 8.0
+height = 24.0
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hurt"]
-radius = 7.0
-height = 18.0
+radius = 9.0
+height = 24.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hit"]
-radius = 7.5
+radius = 9.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_slash"]
-size = Vector2(20, 22)
+size = Vector2(26, 26)
 
 [node name="Boss01Echo" type="CharacterBody2D"]
 collision_layer = 16
-collision_mask = 1
+collision_mask = 3
 script = ExtResource("1_boss")
 
-[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+[node name="BodySprite" type="Sprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -6)
+position = Vector2(0, -1)
+scale = Vector2(1.9, 1.9)
+
+[node name="ScythePivot" type="Node2D" parent="."]
+position = Vector2(4, -2)
+
+[node name="Shaft" type="Polygon2D" parent="ScythePivot"]
+color = Color(0.28, 0.22, 0.34, 1)
+polygon = PackedVector2Array(-2, -18, 1, -18, 1, 14, -2, 14)
+
+[node name="ScytheBlade" type="Polygon2D" parent="ScythePivot"]
+color = Color(1, 0.164706, 0.521569, 0.96)
+polygon = PackedVector2Array(0, -18, 12, -20, 22, -12, 20, -4, 14, -10, 4, -12, 0, -12)
+
+[node name="ScytheCore" type="Polygon2D" parent="ScythePivot"]
+color = Color(1, 0.894118, 0.933333, 1)
+polygon = PackedVector2Array(2, -16, 12, -17, 19, -11, 13, -12, 4, -13)
+
+[node name="AuraParticles" type="CPUParticles2D" parent="."]
+amount = 14
+lifetime = 0.85
+emission_shape = 1
+emission_sphere_radius = 14.0
+gravity = Vector2(0, -32)
+initial_velocity_min = 6.0
+initial_velocity_max = 18.0
+color = Color(1, 0.164706, 0.521569, 0.65)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, 1)
+position = Vector2(0, 0)
 shape = SubResource("CapsuleShape2D_body")
 
 [node name="Hurtbox" type="Area2D" parent="."]
@@ -55,5 +81,5 @@ disabled = true
 
 [node name="SlashArc" type="Polygon2D" parent="SlashHitbox"]
 visible = false
-color = Color(1, 0.164706, 0.521569, 0.9)
-polygon = PackedVector2Array(-4, -12, 6, -8, 12, 0, 6, 8, -4, 12, 2, 6, 4, 0, 2, -6)
+color = Color(1, 0.164706, 0.521569, 0.92)
+polygon = PackedVector2Array(-6, -15, 8, -10, 16, 0, 8, 10, -6, 15, 2, 7, 6, 0, 2, -7)

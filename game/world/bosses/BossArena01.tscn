@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://world/bosses/boss_arena_01.gd" id="1_arena"]
 [ext_resource type="PackedScene" path="res://entities/player/PlayerSide.tscn" id="2_player"]
@@ -8,14 +8,53 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
 size = Vector2(28, 32)
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_retry"]
+bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.164706, 0.521569, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 36.0
+content_margin_top = 28.0
+content_margin_right = 36.0
+content_margin_bottom = 28.0
+
 [node name="BossArena01" type="Node2D"]
 script = ExtResource("1_arena")
+
+[node name="BackdropLayer" type="Node2D" parent="."]
+z_index = -20
+
+[node name="AnchorPillar" type="Node2D" parent="."]
+z_index = -10
+position = Vector2(240, 136)
+
+[node name="OuterBeam" type="ColorRect" parent="AnchorPillar"]
+offset_left = -22.0
+offset_top = -136.0
+offset_right = 22.0
+offset_bottom = 110.0
+color = Color(1, 0.164706, 0.521569, 0.18)
+
+[node name="CoreBeam" type="ColorRect" parent="AnchorPillar"]
+offset_left = -6.0
+offset_top = -136.0
+offset_right = 6.0
+offset_bottom = 110.0
+color = Color(1, 0.85, 0.92, 0.35)
 
 [node name="SolidLayer" type="TileMapLayer" parent="."]
 texture_filter = 1
 
 [node name="OneWayLayer" type="TileMapLayer" parent="."]
 texture_filter = 1
+
+[node name="PickupsRoot" type="Node2D" parent="."]
 
 [node name="ReturnPortal" type="Node2D" parent="."]
 visible = false
@@ -36,6 +75,8 @@ offset_right = 76.0
 offset_bottom = -12.0
 scale = Vector2(0.75, 0.75)
 theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 2
 theme_override_font_sizes/font_size = 11
 text = "Volver al Santuario"
 horizontal_alignment = 1
@@ -50,6 +91,7 @@ shape = SubResource("RectangleShape2D_portal")
 
 [node name="PlayerSide" parent="." instance=ExtResource("2_player")]
 position = Vector2(88, 216)
+handle_death_externally = true
 
 [node name="Camera2D" type="Camera2D" parent="PlayerSide"]
 enabled = true
@@ -59,3 +101,51 @@ position_smoothing_speed = 8.0
 
 [node name="Boss01Echo" parent="." instance=ExtResource("3_boss")]
 position = Vector2(368, 216)
+
+[node name="RetryLayer" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 20
+visible = false
+
+[node name="Dimmer" type="ColorRect" parent="RetryLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0431373, 0.0431373, 0.0705882, 0.72)
+
+[node name="Center" type="CenterContainer" parent="RetryLayer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Panel" type="PanelContainer" parent="RetryLayer/Center"]
+custom_minimum_size = Vector2(460, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_retry")
+
+[node name="VBox" type="VBoxContainer" parent="RetryLayer/Center/Panel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="RetryLayer/Center/Panel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.164706, 0.521569, 1)
+theme_override_font_sizes/font_size = 28
+text = "SISTEMA CAÍDO · ANCLAJE 01"
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="RetryLayer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Reintentar Anclaje"
+
+[node name="SanctuaryButton" type="Button" parent="RetryLayer/Center/Panel/VBox"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Volver al Santuario"

@@ -1,6 +1,7 @@
 extends Node2D
 
 const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_platformer_packed.png")
+const DRONE_SCENE: PackedScene = preload("res://entities/player/DroneEco.tscn")
 const SLIME_SCENE: PackedScene = preload("res://entities/enemies/EnemyGlitchSlime.tscn")
 const SENTINEL_SCENE: PackedScene = preload("res://entities/enemies/EnemyKiSentinel.tscn")
 const TURRET_SCENE: PackedScene = preload("res://entities/enemies/EnemyRiftTurret.tscn")
@@ -76,8 +77,21 @@ func _ready() -> void:
 	_build_corrupted_background()
 	_build_ambush_barrier()
 	_setup_camera_and_interactables()
+	_spawn_drone()
 	AudioManager.play_bgm(&"bgm_rift_01")
 	EventBus.rift_status_changed.emit("Grieta 01 [%s] · 0%%" % _seed_str, true)
+	if not bool(GameState.story_flags.get("rift_1_intro_seen", false)):
+		GameState.set_story_flag("rift_1_intro_seen", true)
+		EventBus.dialogue_requested.emit("scene_1_4_rift_entry")
+
+
+func _spawn_drone() -> void:
+	var drone: Node2D = DRONE_SCENE.instantiate() as Node2D
+	if drone == null:
+		return
+	add_child(drone)
+	drone.call("set_target", _player)
+	drone.global_position = _player.global_position + Vector2(-16.0, -16.0)
 
 
 func _exit_tree() -> void:
@@ -226,6 +240,7 @@ func _start_ambush() -> void:
 	_spawn_ambush_enemy(TURRET_SCENE, x0 + 22, 13, true)
 	if GameState.difficulty_id == "cuphead":
 		_spawn_ambush_enemy(SLIME_SCENE, x0 + 18, 10, false)
+	EventBus.drone_expression_changed.emit("alert", 0.0)
 	EventBus.hud_toast_requested.emit("¡Emboscada del Firewall!")
 
 
@@ -258,6 +273,7 @@ func _on_ambush_enemy_removed() -> void:
 		_ambush_cleared = true
 		_ambush_barrier.queue_free()
 		AudioManager.play_sfx(&"sfx_unlock_major")
+		EventBus.drone_expression_changed.emit("happy", 3.0)
 		EventBus.hud_toast_requested.emit("¡Firewall derribado!")
 
 

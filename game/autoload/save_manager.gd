@@ -19,19 +19,23 @@ func get_default_save() -> Dictionary:
 			"current_hp": 100,
 			"max_ki": 100,
 			"current_ki": 100,
-			"has_dash_exec": false,
+			"has_dash_exec": true,
+			"has_dash_overclock": false,
 			"materials": {
 				"obsidian_scrap": 0,
 				"ether_circuits": 0,
 				"ki_crystals": 0
 			},
-			"unlocked_skills": [],
+			"unlocked_skills": ["dash.exec"],
 			"dragon_balls": []
 		},
 		"story_flags": {
 			"prologue_completed": false,
 			"marce_kidnapped": false,
 			"portal_1_repaired": false,
+			"rift_1_intro_seen": false,
+			"boss_1_intro_seen": false,
+			"boss_1_victory_seen": false,
 			"boss_1_defeated": false,
 			"valentine_letter_read": false,
 			"east_wing_chest_opened": false
