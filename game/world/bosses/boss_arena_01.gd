@@ -1,7 +1,5 @@
 extends Node2D
 
-const FxHelper = preload("res://core/fx_helper.gd")
-
 const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_platformer_packed.png")
 const SANCTUARY_SCENE: String = "res://world/sanctuary/SanctuaryHub.tscn"
 

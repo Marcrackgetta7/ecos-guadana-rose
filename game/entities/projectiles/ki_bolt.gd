@@ -1,7 +1,5 @@
 extends Area2D
 
-const FxHelper = preload("res://core/fx_helper.gd")
-
 const SPEED: float = 260.0
 const DAMAGE: int = 20
 const MAX_LIFETIME: float = 1.5

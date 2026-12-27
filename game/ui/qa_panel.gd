@@ -19,6 +19,8 @@ const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 @onready var _btn_rift: Button = $Panel/VBox/ActionsGrid/RiftButton
 @onready var _btn_boss: Button = $Panel/VBox/ActionsGrid/BossButton
 @onready var _btn_reset_boss: Button = $Panel/VBox/ActionsGrid/ResetBossButton
+@onready var _btn_toggle_dash: Button = $Panel/VBox/ActionsGrid/ToggleDashButton
+@onready var _btn_cycle_diff: Button = $Panel/VBox/ActionsGrid/CycleDifficultyButton
 @onready var _flags_label: Label = $Panel/VBox/FlagsLabel
 @onready var _telemetry_label: Label = $Panel/VBox/TelemetryLabel
 @onready var _btn_report: Button = $Panel/VBox/SaveReportButton
@@ -36,6 +38,8 @@ func _ready() -> void:
 	_btn_rift.pressed.connect(_on_go_rift_pressed)
 	_btn_boss.pressed.connect(_on_go_boss_pressed)
 	_btn_reset_boss.pressed.connect(_on_reset_boss_pressed)
+	_btn_toggle_dash.pressed.connect(_on_toggle_dash_pressed)
+	_btn_cycle_diff.pressed.connect(_on_cycle_difficulty_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -79,15 +83,25 @@ func _refresh_stats() -> void:
 	else:
 		_pos_label.text = "San: (-, -)"
 
-	_stats_label.text = "HP: %d/%d | Ki: %d/%d | Frag: %d" % [
-		ps.hp, ps.max_hp, int(round(ps.ki)), int(round(ps.max_ki)), ps.fragments
+	_stats_label.text = "HP: %d/%d | Ki: %d/%d | Frag: %d | Dron: %s" % [
+		ps.hp, ps.max_hp, int(round(ps.ki)), int(round(ps.max_ki)), ps.fragments, GameState.drone_name
 	]
-	_flags_label.text = "Flags (%d): %s | boss_1=%s" % [
+	_flags_label.text = "Dif: %s | dash.exec=%s | Story: %s | FF(%d): %s" % [
+		GameState.difficulty_id,
+		str(ps.has_dash_exec),
+		_format_story_flags(),
 		GameState.feature_flags.size(),
-		_format_flags(),
-		str(GameState.is_boss_1_defeated())
+		_format_flags()
 	]
 	_telemetry_label.text = "Telemetría: %s" % GameState.last_telemetry_status
+
+
+func _format_story_flags() -> String:
+	var active: Array[String] = []
+	for key_variant: Variant in GameState.story_flags.keys():
+		if bool(GameState.story_flags[key_variant]):
+			active.append(str(key_variant))
+	return ", ".join(active) if not active.is_empty() else "ninguno"
 
 
 func _format_flags() -> String:
@@ -139,6 +153,20 @@ func _on_reset_boss_pressed() -> void:
 	GameState.set_boss_1_defeated(false)
 	SaveManager.save_game(GameState.build_save_dict())
 	_status_label.text = "Progreso de Jefe 01 reiniciado"
+
+
+func _on_toggle_dash_pressed() -> void:
+	GameState.player_state.has_dash_exec = not GameState.player_state.has_dash_exec
+	_status_label.text = "dash.exec = %s" % str(GameState.player_state.has_dash_exec)
+	_refresh_stats()
+
+
+func _on_cycle_difficulty_pressed() -> void:
+	var idx: int = GameState.DIFFICULTY_ORDER.find(GameState.difficulty_id)
+	var next_idx: int = (idx + 1) % GameState.DIFFICULTY_ORDER.size()
+	GameState.set_difficulty(GameState.DIFFICULTY_ORDER[next_idx])
+	_status_label.text = "Dificultad = %s" % GameState.difficulty_id
+	_refresh_stats()
 
 
 func _on_save_report_pressed() -> void:

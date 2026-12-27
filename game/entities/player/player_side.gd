@@ -1,7 +1,5 @@
 extends CharacterBody2D
 
-const FxHelper = preload("res://core/fx_helper.gd")
-
 const IDLE_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/idle.png")
 const WALK_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/walk.png")
 const KI_BOLT_SCENE: PackedScene = preload("res://entities/projectiles/KiBolt.tscn")
@@ -67,7 +65,8 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	_tick_timers(delta)
-	GameState.player_state.restore_ki(KI_REGEN_PER_SEC * delta)
+	var ki_mult: float = float(GameState.get_difficulty_profile().get("ki_regen_mult", 1.0))
+	GameState.player_state.restore_ki(KI_REGEN_PER_SEC * ki_mult * delta)
 
 	if GameState.is_gameplay_blocked():
 		velocity.x = 0.0
@@ -116,6 +115,7 @@ func _physics_process(delta: float) -> void:
 			velocity.x = move_toward(velocity.x, 0.0, accel * delta)
 
 	move_and_slide()
+	_check_contact_overlap()
 	_update_visuals(axis)
 
 
@@ -149,7 +149,6 @@ func _start_dash() -> void:
 	_is_dashing = true
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = DASH_COOLDOWN
-	_set_hurtbox_enabled(false)
 	AudioManager.play_sfx(&"sfx_dash_exec")
 	FxHelper.spawn_burst(get_parent(), global_position, Color(0.0, 0.898, 1.0, 1.0), 8)
 	EventBus.player_dashed.emit()
@@ -204,8 +203,20 @@ func _on_melee_area_entered(area: Area2D) -> void:
 	GameState.trigger_hitstop(0.035, 0.08)
 
 
+func _check_contact_overlap() -> void:
+	if _is_dashing or _invuln_timer > 0.0 or GameState.player_state.hp <= 0:
+		return
+	if not _hurtbox.monitoring:
+		return
+	var areas: Array[Area2D] = _hurtbox.get_overlapping_areas()
+	for area: Area2D in areas:
+		if is_instance_valid(area):
+			_on_hurtbox_area_entered(area)
+			return
+
+
 func _on_hurtbox_area_entered(area: Area2D) -> void:
-	if _is_dashing or _invuln_timer > 0.0:
+	if _is_dashing or _invuln_timer > 0.0 or GameState.player_state.hp <= 0:
 		return
 	var dmg: int = 15
 	if area.has_method("get_contact_damage"):
@@ -213,7 +224,9 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 	elif area.get_parent() != null and area.get_parent().has_method("get_contact_damage"):
 		dmg = int(area.get_parent().call("get_contact_damage"))
 
-	GameState.player_state.apply_damage(dmg)
+	var profile: Dictionary = GameState.get_difficulty_profile()
+	var scaled_dmg: int = maxi(1, int(round(float(dmg) * float(profile.get("damage_taken_mult", 1.0)))))
+	GameState.player_state.apply_damage(scaled_dmg)
 	AudioManager.play_sfx(&"sfx_player_hurt")
 	EventBus.camera_shake_requested.emit(4.0, 0.18)
 	GameState.trigger_hitstop(0.045, 0.08)
@@ -221,7 +234,7 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 		GameState.player_state.reset_vitals()
 		SceneRouter.reload_current_scene()
 		return
-	_invuln_timer = HURT_INVULN_DURATION
+	_invuln_timer = HURT_INVULN_DURATION * float(profile.get("iframes_mult", 1.0))
 	var push_dir: float = -1.0 if area.global_position.x > global_position.x else 1.0
 	velocity = Vector2(push_dir * 120.0, -110.0)
 

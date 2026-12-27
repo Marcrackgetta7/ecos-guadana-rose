@@ -1,7 +1,5 @@
 extends CharacterBody2D
 
-const FxHelper = preload("res://core/fx_helper.gd")
-
 enum BossState {
 	INTRO,
 	IDLE,
@@ -39,6 +37,10 @@ const REWARD_FRAGMENTS: int = 50
 @onready var _slash_arc: Polygon2D = $SlashHitbox/SlashArc
 
 var _hp: int = 260
+var _base_max_hp: int = 260
+var _speed_mult: float = 1.0
+var _cooldown_mult: float = 1.0
+var _telegraph_mult: float = 1.0
 var _state: BossState = BossState.INTRO
 var _state_timer: float = 0.8
 var _phase_two: bool = false
@@ -51,7 +53,10 @@ var _attack_index: int = 0
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
+	_base_max_hp = max_hp
+	_apply_difficulty_profile()
 	_hp = max_hp
+	EventBus.difficulty_changed.connect(_on_difficulty_changed)
 	scale = Vector2(1.35, 1.35)
 	_sprite.sprite_frames = _build_sprite_frames()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -59,6 +64,24 @@ func _ready() -> void:
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_set_slash_active(false)
 	_sprite.play(&"idle_right")
+
+
+func _apply_difficulty_profile() -> void:
+	var profile: Dictionary = GameState.get_difficulty_profile()
+	var hp_mult: float = float(profile.get("enemy_hp_mult", 1.0))
+	_speed_mult = float(profile.get("enemy_speed_mult", 1.0))
+	_cooldown_mult = float(profile.get("enemy_cooldown_mult", 1.0))
+	_telegraph_mult = float(profile.get("telegraph_mult", 1.0))
+	max_hp = maxi(1, int(round(float(_base_max_hp) * hp_mult)))
+
+
+func _on_difficulty_changed(_difficulty_id: String) -> void:
+	if _state == BossState.DEAD:
+		return
+	var ratio: float = float(_hp) / float(maxi(1, max_hp))
+	_apply_difficulty_profile()
+	_hp = clampi(int(round(float(max_hp) * ratio)), 1, max_hp)
+	EventBus.boss_hp_changed.emit(_hp, max_hp)
 
 
 func _physics_process(delta: float) -> void:
@@ -106,7 +129,8 @@ func take_damage(amount: int, _hit_dir: Vector2) -> void:
 	FxHelper.spawn_burst(get_parent(), global_position, Color(1.0, 0.165, 0.522, 1.0), 10)
 	EventBus.camera_shake_requested.emit(2.2, 0.10)
 	EventBus.boss_hp_changed.emit(_hp, max_hp)
-	if not _phase_two and _hp <= int(max_hp * 0.5):
+	var phase_two_ratio: float = 0.65 if GameState.difficulty_id == "cuphead" else 0.5
+	if not _phase_two and _hp <= int(round(float(max_hp) * phase_two_ratio)):
 		_phase_two = true
 	if _hp <= 0:
 		_die()
@@ -123,7 +147,7 @@ func _enter_idle() -> void:
 	_set_slash_active(false)
 	_sprite.modulate = BASE_TINT
 	_sprite.play(&"idle_right")
-	_state_timer = 0.55 if _phase_two else 0.95
+	_state_timer = (0.55 if _phase_two else 0.95) * _cooldown_mult
 
 
 func _choose_next_attack() -> void:
@@ -131,7 +155,7 @@ func _choose_next_attack() -> void:
 	_attack_step = 0
 	_did_strike = false
 	_sprite.modulate = TELEGRAPH_TINT
-	_state_timer = TELEGRAPH_TIME
+	_state_timer = TELEGRAPH_TIME * _telegraph_mult
 	var cycle: Array[BossState] = [BossState.DASH_SLASH, BossState.ROSE_WAVE, BossState.LEAP_SLAM]
 	_state = cycle[_attack_index % cycle.size()]
 	_attack_index += 1
@@ -150,7 +174,7 @@ func _process_dash_slash() -> void:
 			_set_slash_active(true)
 			AudioManager.play_sfx(&"sfx_rose_slash")
 	else:
-		velocity.x = _facing_dir * (250.0 if _phase_two else 210.0)
+		velocity.x = _facing_dir * (250.0 if _phase_two else 210.0) * _speed_mult
 		if _state_timer <= 0.0:
 			_enter_idle()
 
@@ -160,11 +184,13 @@ func _process_rose_wave() -> void:
 	if _attack_step == 0:
 		if _state_timer <= 0.0:
 			_attack_step = 1
-			_state_timer = 0.35
+			_state_timer = 0.35 * _cooldown_mult
 			_sprite.modulate = BASE_TINT
 			_spawn_rose_wave(0.0)
 			if _phase_two:
 				_spawn_rose_wave(-10.0)
+				if GameState.difficulty_id == "cuphead":
+					_spawn_rose_wave(-20.0)
 			AudioManager.play_sfx(&"sfx_rose_slash")
 	elif _state_timer <= 0.0:
 		_enter_idle()
@@ -177,7 +203,7 @@ func _process_leap_slam() -> void:
 			_attack_step = 1
 			_state_timer = 0.75
 			_sprite.modulate = BASE_TINT
-			velocity = Vector2(_facing_dir * 150.0, -290.0)
+			velocity = Vector2(_facing_dir * 150.0 * _speed_mult, -290.0)
 			_sprite.play(&"walk_right")
 	else:
 		if is_on_floor() and velocity.y >= 0.0 and not _did_strike:
@@ -216,6 +242,9 @@ func _die() -> void:
 	_hitbox.set_deferred("monitorable", false)
 	_hitbox_shape.set_deferred("disabled", true)
 	GameState.player_state.add_fragments(REWARD_FRAGMENTS)
+	GameState.player_state.unlock_dash_exec()
+	GameState.player_state.add_dragon_ball(1)
+	GameState.set_story_flag("boss_1_defeated", true)
 	AudioManager.play_sfx(&"sfx_unlock_major")
 	EventBus.camera_shake_requested.emit(7.0, 0.35)
 	GameState.trigger_hitstop(0.08, 0.06)

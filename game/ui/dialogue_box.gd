@@ -41,8 +41,8 @@ func _on_dialogue_requested(speaker: String, lines: Array[String]) -> void:
 	_lines = lines.duplicate()
 	_line_index = 0
 	_is_open = true
-	_speaker_label.text = speaker
-	_text_label.text = _lines[0]
+	_speaker_label.text = _format_text(speaker)
+	_text_label.text = _format_text(_lines[0])
 	_panel.visible = true
 	GameState.is_dialogue_open = true
 	EventBus.dialogue_visibility_changed.emit(true)
@@ -54,8 +54,12 @@ func _advance() -> void:
 	if _line_index >= _lines.size():
 		_close()
 		return
-	_text_label.text = _lines[_line_index]
+	_text_label.text = _format_text(_lines[_line_index])
 	AudioManager.play_sfx(&"sfx_dialogue_blip")
+
+
+func _format_text(raw: String) -> String:
+	return raw.replace("{drone_name}", GameState.drone_name)
 
 
 func _close() -> void:

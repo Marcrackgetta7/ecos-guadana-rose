@@ -107,6 +107,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Reiniciar Progreso Jefe 01"
 
+[node name="ToggleDashButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Toggle dash.exec"
+
+[node name="CycleDifficultyButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ciclar Dificultad"
+
 [node name="FlagsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)

@@ -25,7 +25,8 @@ func get_contact_damage() -> int:
 
 
 func _physics_process(delta: float) -> void:
-	global_position += _direction * SPEED * delta
+	var speed_mult: float = float(GameState.get_difficulty_profile().get("projectile_speed_mult", 1.0))
+	global_position += _direction * SPEED * speed_mult * delta
 	_lifetime += delta
 	if _lifetime >= MAX_LIFETIME:
 		queue_free()

@@ -1,7 +1,5 @@
 extends CharacterBody2D
 
-const FxHelper = preload("res://core/fx_helper.gd")
-
 enum EnemyState {
 	IDLE,
 	CHASE,
@@ -18,6 +16,9 @@ const FRAME_SIZE: Vector2i = Vector2i(32, 32)
 const MOVE_SPEED: float = 48.0
 const DETECT_RANGE: float = 130.0
 const HURT_DURATION: float = 0.18
+const RECOIL_DURATION: float = 0.22
+const RECOIL_SPEED: float = 78.0
+const MIN_PLAYER_SEPARATION: float = 12.0
 const KNOCKBACK_SPEED: float = 120.0
 const KNOCKBACK_FRICTION: float = 650.0
 const FRAGMENT_REWARD: int = 5
@@ -34,16 +35,28 @@ const FRAGMENT_REWARD: int = 5
 @onready var _hitbox_shape: CollisionShape2D = $Hitbox/CollisionShape2D
 
 var _hp: int = 50
+var _base_max_hp: int = 50
+var _move_speed: float = MOVE_SPEED
+var _hurt_duration: float = HURT_DURATION
+var _knockback_mult: float = 1.0
+var _detect_range: float = DETECT_RANGE
+var _attack_cooldown: float = 0.0
 var _state: EnemyState = EnemyState.IDLE
 var _facing: Vector2 = Vector2.DOWN
 var _hurt_timer: float = 0.0
+var _recoil_timer: float = 0.0
+var _recoil_dir: Vector2 = Vector2.ZERO
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _base_modulate: Color = Color.WHITE
 
 
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
+	_base_max_hp = max_hp
+	_apply_difficulty_profile()
 	_hp = max_hp
+	EventBus.difficulty_changed.connect(_on_difficulty_changed)
+	_hitbox.area_entered.connect(_on_hitbox_area_entered)
 	_sprite.sprite_frames = _build_sprite_frames()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.modulate = _base_modulate
@@ -52,7 +65,8 @@ func _ready() -> void:
 
 
 func configure_as_elite() -> void:
-	max_hp = 90
+	_base_max_hp = 90
+	_apply_difficulty_profile()
 	_hp = max_hp
 	contact_damage = 20
 	fragment_reward = 15
@@ -62,7 +76,26 @@ func configure_as_elite() -> void:
 		_sprite.modulate = _base_modulate
 
 
+func _apply_difficulty_profile() -> void:
+	var profile: Dictionary = GameState.get_difficulty_profile()
+	var hp_mult: float = float(profile.get("enemy_hp_mult", 1.0))
+	var speed_mult: float = float(profile.get("enemy_speed_mult", 1.0))
+	var cd_mult: float = float(profile.get("enemy_cooldown_mult", 1.0))
+	_knockback_mult = float(profile.get("enemy_knockback_mult", 1.0))
+	_detect_range = DETECT_RANGE * (1.35 if GameState.difficulty_id == "cuphead" else 1.0)
+	max_hp = maxi(1, int(round(float(_base_max_hp) * hp_mult)))
+	_move_speed = MOVE_SPEED * speed_mult
+	_hurt_duration = HURT_DURATION * cd_mult * _knockback_mult
+
+
+func _on_difficulty_changed(_difficulty_id: String) -> void:
+	var ratio: float = float(_hp) / float(maxi(1, max_hp))
+	_apply_difficulty_profile()
+	_hp = clampi(int(round(float(max_hp) * ratio)), 1, max_hp)
+
+
 func _physics_process(delta: float) -> void:
+	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	match _state:
 		EnemyState.DEAD:
 			return
@@ -75,18 +108,49 @@ func _physics_process(delta: float) -> void:
 				_sprite.modulate = _base_modulate
 				_state = EnemyState.IDLE
 		EnemyState.IDLE, EnemyState.CHASE:
-			var player: Node2D = _find_player()
-			if player != null and global_position.distance_to(player.global_position) <= DETECT_RANGE:
-				_state = EnemyState.CHASE
-				var to_player: Vector2 = (player.global_position - global_position).normalized()
-				_facing = to_player
-				velocity = to_player * MOVE_SPEED
+			if _recoil_timer > 0.0:
+				_recoil_timer = maxf(0.0, _recoil_timer - delta)
+				velocity = _recoil_dir * RECOIL_SPEED
 				_play_directional(&"walk")
+				move_and_slide()
+				return
+			var player: Node2D = _find_player()
+			if player != null:
+				var dist: float = global_position.distance_to(player.global_position)
+				if dist < MIN_PLAYER_SEPARATION:
+					_start_recoil(player.global_position)
+					velocity = _recoil_dir * RECOIL_SPEED
+					move_and_slide()
+					return
+				if dist <= _detect_range:
+					_state = EnemyState.CHASE
+					var to_player: Vector2 = (player.global_position - global_position).normalized()
+					_facing = to_player
+					velocity = to_player * _move_speed
+					_play_directional(&"walk")
+				else:
+					_state = EnemyState.IDLE
+					velocity = Vector2.ZERO
+					_play_directional(&"idle")
 			else:
 				_state = EnemyState.IDLE
 				velocity = Vector2.ZERO
 				_play_directional(&"idle")
 			move_and_slide()
+
+
+func _start_recoil(from_pos: Vector2) -> void:
+	var away: Vector2 = global_position - from_pos
+	_recoil_dir = away.normalized() if away.length_squared() > 0.0001 else -_facing
+	_recoil_timer = RECOIL_DURATION
+
+
+func _on_hitbox_area_entered(area: Area2D) -> void:
+	if _state == EnemyState.DEAD or _state == EnemyState.HURT:
+		return
+	var target: Node = area.get_parent()
+	if target != null and target.is_in_group("player"):
+		_start_recoil(area.global_position)
 
 
 func take_damage(amount: int, hit_dir: Vector2) -> void:
@@ -95,7 +159,7 @@ func take_damage(amount: int, hit_dir: Vector2) -> void:
 
 	_hp = maxi(0, _hp - amount)
 	var dir: Vector2 = hit_dir.normalized() if hit_dir.length_squared() > 0.0001 else -_facing
-	_knockback_velocity = dir * KNOCKBACK_SPEED
+	_knockback_velocity = dir * KNOCKBACK_SPEED * _knockback_mult
 	AudioManager.play_sfx(&"sfx_hit_enemy")
 	FxHelper.spawn_burst(get_parent(), global_position, Color(0.902, 0.224, 0.337, 1.0), 8)
 	EventBus.camera_shake_requested.emit(2.0, 0.10)
@@ -105,7 +169,7 @@ func take_damage(amount: int, hit_dir: Vector2) -> void:
 		return
 
 	_state = EnemyState.HURT
-	_hurt_timer = HURT_DURATION
+	_hurt_timer = _hurt_duration
 	_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)
 	_play_directional(&"hurt")
 

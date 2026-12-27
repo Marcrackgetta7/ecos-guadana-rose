@@ -12,11 +12,14 @@ func get_default_save() -> Dictionary:
 		"app_version": APP_VERSION,
 		"profile_id": DEFAULT_PROFILE_ID,
 		"updated_at": "",
+		"difficulty_id": "normal",
+		"drone_name": "Mini-Marce",
 		"player_state": {
 			"max_hp": 100,
 			"current_hp": 100,
 			"max_ki": 100,
 			"current_ki": 100,
+			"has_dash_exec": false,
 			"materials": {
 				"obsidian_scrap": 0,
 				"ether_circuits": 0,
@@ -27,6 +30,7 @@ func get_default_save() -> Dictionary:
 		},
 		"story_flags": {
 			"prologue_completed": false,
+			"marce_kidnapped": false,
 			"portal_1_repaired": false,
 			"boss_1_defeated": false,
 			"valentine_letter_read": false,
