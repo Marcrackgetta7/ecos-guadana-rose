@@ -49,6 +49,7 @@ const DEBRIS_CELLS: Array[Vector2i] = [Vector2i(14, 6), Vector2i(15, 6), Vector2
 @onready var _marce_sprite: AnimatedSprite2D = $MarceNpc/AnimatedSprite2D
 @onready var _marce_zone: Area2D = $MarceNpc/InteractZone
 @onready var _save_zone: Area2D = $SaveTerminal/InteractZone
+@onready var _portal_root: Node2D = $RiftPortal
 @onready var _portal_core: Polygon2D = $RiftPortal/Core
 @onready var _portal_zone: Area2D = $RiftPortal/InteractZone
 @onready var _boss_trophy: Node2D = $BossTrophy
@@ -68,19 +69,23 @@ func _ready() -> void:
 	_walls_layer.tile_set = tileset
 	_decor_layer.tile_set = tileset
 	_populate_hub()
-	_setup_debris()
 	_setup_marce_sprite()
 	_setup_drone()
 	_setup_east_chest()
 	_connect_interactables()
+	_apply_world_story_state()
+	_register_hd_labels()
 	_place_player_and_camera()
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
+	EventBus.cutscene_finished.connect(_on_cutscene_finished)
 	AudioManager.play_sanctuary_playlist()
 
 
 func _exit_tree() -> void:
 	if EventBus.dialogue_finished.is_connected(_on_dialogue_finished):
 		EventBus.dialogue_finished.disconnect(_on_dialogue_finished)
+	if EventBus.cutscene_finished.is_connected(_on_cutscene_finished):
+		EventBus.cutscene_finished.disconnect(_on_cutscene_finished)
 
 
 func _setup_drone() -> void:
@@ -88,13 +93,37 @@ func _setup_drone() -> void:
 	if _drone == null:
 		return
 	add_child(_drone)
-	if bool(GameState.story_flags.get("marce_kidnapped", false)):
-		_drone.set("resting_mode", false)
-		_drone.call("set_target", _player)
-		_drone.global_position = _player.global_position + Vector2(-16.0, -14.0)
+
+
+func _apply_world_story_state() -> void:
+	var kidnapped: bool = bool(GameState.story_flags.get("marce_kidnapped", false))
+	# Marce physical presence
+	_marce_root.visible = not kidnapped
+	_marce_zone.set_deferred("monitoring", not kidnapped)
+	_marce_zone.set_deferred("monitorable", not kidnapped)
+	# Drone state
+	if _drone != null:
+		if kidnapped:
+			_drone.set("resting_mode", false)
+			_drone.call("set_target", _player)
+			_drone.global_position = _player.global_position + Vector2(-16.0, -14.0)
+			_drone.call("set_default_expression", "normal")
+		else:
+			_drone.set("resting_mode", true)
+			_drone.call("set_target", null)
+			_drone.global_position = Vector2(276.0, 152.0)
+			_drone.call("set_default_expression", "normal")
+	# North Zone: intact before kidnapping, portal + debris after
+	_portal_root.visible = kidnapped
+	if kidnapped:
+		_setup_debris()
+		_refresh_portal_state()
 	else:
-		_drone.set("resting_mode", true)
-		_drone.global_position = Vector2(276.0, 152.0)
+		for child: Node in _debris_root.get_children():
+			child.queue_free()
+		_debris_nodes.clear()
+		_portal_zone.set_deferred("monitoring", false)
+		_portal_zone.set_deferred("monitorable", false)
 
 
 func _build_tileset() -> TileSet:
@@ -282,11 +311,27 @@ func _setup_marce_sprite() -> void:
 	_marce_sprite.play(&"idle_down")
 
 
+func _register_hd_labels() -> void:
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if overlays.is_empty():
+		return
+	var ov: Node = overlays[0]
+	ov.call("register_label", "hub_marce", _marce_root, "Marce", Vector2(0.0, -24.0), Color(0.55, 0.88, 1.0, 1.0), "tag")
+	ov.call("register_label", "hub_core", get_node("SaveTerminal"), "Núcleo", Vector2(0.0, -18.0), Color(0.0, 0.898039, 1.0, 1.0), "tag")
+	ov.call("register_label", "hub_portal", _portal_root, "Grieta 01", Vector2(0.0, -20.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
+	ov.call("register_label", "hub_trophy", _boss_trophy, "Re-duelo Jefe 01", Vector2(0.0, -22.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
+	var opened: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
+	ov.call("register_label", "hub_chest", get_node("EastWingChest"), "Abierto" if opened else "Tesoro", Vector2(0.0, -16.0), Color(0.960784, 0.721569, 0.180392, 1.0), "tag")
+
+
 func _setup_east_chest() -> void:
 	var opened: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
 	_chest_sprite.texture = _make_tile_atlas(CHEST_OPEN_TILE if opened else CHEST_CLOSED_TILE)
 	_chest_sprite.modulate = Color(0.85, 0.9, 1.0, 0.75) if opened else Color(1.0, 0.92, 0.55, 1.0)
 	_chest_label.text = "Abierto" if opened else "Tesoro"
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		overlays[0].call("update_label", "hub_chest", "Abierto" if opened else "Tesoro", true, Color(0.960784, 0.721569, 0.180392, 1.0))
 
 
 func _connect_interactables() -> void:
@@ -348,14 +393,30 @@ func _on_dialogue_finished(sequence_id: String) -> void:
 		SaveManager.save_game(GameState.build_save_dict())
 
 
+func _on_cutscene_finished(cutscene_id: String) -> void:
+	if cutscene_id != "cutscene_01_tajo":
+		return
+	GameState.set_story_flag("prologue_completed", true)
+	GameState.set_story_flag("marce_kidnapped", true)
+	_apply_world_story_state()
+	EventBus.camera_shake_requested.emit(4.5, 0.25)
+	if not bool(GameState.story_flags.get("drone_wakeup_seen", false)):
+		GameState.set_story_flag("drone_wakeup_seen", true)
+		EventBus.dialogue_requested.emit("scene_1_3_drone_wakeup")
+	SaveManager.save_game(GameState.build_save_dict())
+
+
 func _on_save_interacted(_interactor: Node2D) -> void:
+	if not bool(GameState.story_flags.get("marce_kidnapped", false)):
+		EventBus.toast_requested.emit("Ejecutando sorpresa_14feb.exe... [ERROR FATAL: FISURA DETECTADA]", 2.2)
+		EventBus.cutscene_requested.emit("cutscene_01_tajo")
+		return
 	var ok: bool = SaveManager.save_game(GameState.build_save_dict())
 	AudioManager.play_sfx(&"sfx_ui_confirm")
 	if ok:
 		EventBus.toast_requested.emit("Partida guardada", 2.0)
-		if bool(GameState.story_flags.get("marce_kidnapped", false)):
-			EventBus.drone_expression_changed.emit("happy", 2.2)
-			EventBus.drone_bubble_requested.emit("¡Progreso a salvo, mi vida!", 2.6)
+		EventBus.drone_expression_changed.emit("happy", 2.2)
+		EventBus.drone_bubble_requested.emit("¡Progreso a salvo, mi vida!", 2.6)
 
 
 func _on_rift_portal_interacted(_interactor: Node2D) -> void:

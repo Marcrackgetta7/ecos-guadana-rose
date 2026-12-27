@@ -32,6 +32,7 @@ func get_default_save() -> Dictionary:
 		"story_flags": {
 			"prologue_completed": false,
 			"marce_kidnapped": false,
+			"drone_wakeup_seen": false,
 			"portal_1_repaired": false,
 			"rift_1_intro_seen": false,
 			"boss_1_intro_seen": false,

@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" path="res://ui/BuildBar.tscn" id="5_build_bar"]
 [ext_resource type="PackedScene" path="res://ui/TitleScreen.tscn" id="6_title"]
 [ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="7_pause"]
+[ext_resource type="PackedScene" path="res://ui/ComicCutscenePlayer.tscn" id="8_cutscene"]
+[ext_resource type="Script" path="res://ui/world_label_overlay.gd" id="9_wlabels"]
 
 [node name="MainViewport" type="Control"]
 layout_mode = 3
@@ -40,11 +42,23 @@ render_target_update_mode = 4
 [node name="HDInterfaceLayer" type="CanvasLayer" parent="."]
 layer = 10
 
+[node name="WorldLabelOverlay" type="Control" parent="HDInterfaceLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("9_wlabels")
+
 [node name="Hud" parent="HDInterfaceLayer" instance=ExtResource("2_hud")]
 
 [node name="BuildBar" parent="HDInterfaceLayer" instance=ExtResource("5_build_bar")]
 
 [node name="DialogueBox" parent="HDInterfaceLayer" instance=ExtResource("3_dialogue")]
+
+[node name="ComicCutscenePlayer" parent="HDInterfaceLayer" instance=ExtResource("8_cutscene")]
 
 [node name="QaPanel" parent="HDInterfaceLayer" instance=ExtResource("4_qa")]
 

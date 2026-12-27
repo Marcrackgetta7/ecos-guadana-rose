@@ -25,6 +25,8 @@ const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 @onready var _btn_new_seed: Button = $Panel/VBox/ActionsGrid/NewSeedButton
 @onready var _btn_cycle_expr: Button = $Panel/VBox/ActionsGrid/CycleDroneExprButton
 @onready var _btn_preview_dlg: Button = $Panel/VBox/ActionsGrid/PreviewDialogueButton
+@onready var _btn_play_cutscene: Button = $Panel/VBox/ActionsGrid/PlayCutsceneButton
+@onready var _btn_reset_prologue: Button = $Panel/VBox/ActionsGrid/ResetPrologueButton
 @onready var _flags_label: Label = $Panel/VBox/FlagsLabel
 
 const DRONE_EXPRS: Array[String] = ["normal", "happy", "alert", "glitch", "debug"]
@@ -57,6 +59,8 @@ func _ready() -> void:
 	_btn_new_seed.pressed.connect(_on_new_seed_pressed)
 	_btn_cycle_expr.pressed.connect(_on_cycle_drone_expr_pressed)
 	_btn_preview_dlg.pressed.connect(_on_preview_dialogue_pressed)
+	_btn_play_cutscene.pressed.connect(_on_play_cutscene_pressed)
+	_btn_reset_prologue.pressed.connect(_on_reset_prologue_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -224,6 +228,26 @@ func _on_preview_dialogue_pressed() -> void:
 	GameState.is_qa_open = false
 	get_viewport().gui_release_focus()
 	EventBus.dialogue_requested.emit(seq)
+
+
+func _on_play_cutscene_pressed() -> void:
+	visible = false
+	GameState.is_qa_open = false
+	get_viewport().gui_release_focus()
+	EventBus.cutscene_requested.emit("cutscene_01_tajo")
+
+
+func _on_reset_prologue_pressed() -> void:
+	GameState.set_story_flag("prologue_completed", false)
+	GameState.set_story_flag("marce_kidnapped", false)
+	GameState.set_story_flag("drone_wakeup_seen", false)
+	GameState.set_story_flag("portal_1_repaired", false)
+	GameState.sanctuary_debris_cleared.clear()
+	SaveManager.save_game(GameState.build_save_dict())
+	visible = false
+	GameState.is_qa_open = false
+	get_viewport().gui_release_focus()
+	SceneRouter.change_scene(SANCTUARY_SCENE)
 
 
 func _on_save_report_pressed() -> void:

@@ -137,6 +137,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 text = "Probar Diálogo Acto 1"
 
+[node name="PlayCutsceneButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ver Cinemática 1.2"
+
+[node name="ResetPrologueButton" type="Button" parent="Panel/VBox/ActionsGrid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Reset Prólogo (1.1)"
+
 [node name="FlagsLabel" type="Label" parent="Panel/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.7, 0.85, 1, 1)

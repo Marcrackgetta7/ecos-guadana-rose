@@ -51,6 +51,7 @@ position = Vector2(1632, 216)
 texture_filter = 1
 
 [node name="Label" type="Label" parent="RewardChest"]
+visible = false
 offset_left = -28.0
 offset_top = -26.0
 offset_right = 46.0
@@ -83,6 +84,7 @@ color = Color(1, 0.164706, 0.521569, 1)
 polygon = PackedVector2Array(-8, -4, -4, -8, 4, -8, 8, -4, 8, 4, 4, 8, -4, 8, -8, 4)
 
 [node name="Label" type="Label" parent="BossPortal"]
+visible = false
 offset_left = -46.0
 offset_top = -30.0
 offset_right = 80.0
@@ -115,6 +117,7 @@ color = Color(0, 0.898039, 1, 1)
 polygon = PackedVector2Array(-7, -3, -3, -7, 3, -7, 7, -3, 7, 3, 3, 7, -3, 7, -7, 3)
 
 [node name="Label" type="Label" parent="ReturnPortal"]
+visible = false
 offset_left = -46.0
 offset_top = -30.0
 offset_right = 76.0

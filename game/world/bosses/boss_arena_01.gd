@@ -190,6 +190,9 @@ func _setup_camera_portal_and_retry() -> void:
 	_portal_zone.set_deferred("monitoring", false)
 	_portal_zone.set_deferred("monitorable", false)
 	_portal_zone.connect("interacted", _on_return_portal_interacted)
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		overlays[0].call("register_label", "boss_return_portal", _portal_root, "Volver al Santuario", Vector2(0.0, -24.0), Color(0.0, 0.898039, 1.0, 1.0), "tag")
 
 	_retry_layer.visible = false
 	_retry_btn.pressed.connect(_on_retry_pressed)
@@ -246,6 +249,10 @@ func _spawn_reward_pickup(pos: Vector2, kind: String, tint: Color, label_text: S
 	zone.connect("interacted", _on_pickup_collected.bind(kind, root))
 	root.add_child(zone)
 	_pickups_root.add_child(root)
+	lbl.visible = false
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		overlays[0].call("register_label", "pickup_%s" % kind, root, label_text, Vector2(0.0, -16.0), tint, "tag")
 
 
 func _on_pickup_collected(_interactor: Node2D, kind: String, root: Node2D) -> void:

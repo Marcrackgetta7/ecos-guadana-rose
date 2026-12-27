@@ -70,7 +70,22 @@ func _ready() -> void:
 	_interaction_zone.area_entered.connect(_on_interaction_entered)
 	_interaction_zone.area_exited.connect(_on_interaction_exited)
 	_set_melee_active(false)
+	_interact_prompt.visible = false
 	_update_animation(Vector2.ZERO)
+	call_deferred("_register_hd_prompt")
+
+
+func _register_hd_prompt() -> void:
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		overlays[0].call("register_label", "player_interact_prompt", self, "[E]", Vector2(0.0, -24.0), Color(0.960784, 0.721569, 0.180392, 1.0), "prompt")
+		overlays[0].call("update_label", "player_interact_prompt", "[E]", false, Color(0.960784, 0.721569, 0.180392, 1.0))
+
+
+func _set_hd_prompt_visible(show_flag: bool) -> void:
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		overlays[0].call("update_label", "player_interact_prompt", "[E]", show_flag, Color.WHITE)
 
 
 func _input(event: InputEvent) -> void:
@@ -96,12 +111,12 @@ func _physics_process(delta: float) -> void:
 
 	if GameState.is_gameplay_blocked():
 		velocity = Vector2.ZERO
-		_interact_prompt.visible = false
+		_set_hd_prompt_visible(false)
 		_update_animation(Vector2.ZERO)
 		return
 
 	var closest: Area2D = _get_closest_interactable()
-	_interact_prompt.visible = closest != null
+	_set_hd_prompt_visible(closest != null)
 
 	var input_vec: Vector2 = _get_move_input()
 	if _knockback_timer > 0.0:

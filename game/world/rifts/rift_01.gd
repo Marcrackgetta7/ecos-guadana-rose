@@ -418,6 +418,12 @@ func _setup_camera_and_interactables() -> void:
 	_chest_zone.connect("interacted", _on_chest_interacted)
 	_boss_portal_zone.connect("interacted", _on_boss_portal_interacted)
 	_return_portal_zone.connect("interacted", _on_return_portal_interacted)
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		var ov: Node = overlays[0]
+		ov.call("register_label", "rift_chest", _chest_root, "Cofre", Vector2(0.0, -18.0), Color(0.960784, 0.721569, 0.180392, 1.0), "tag")
+		ov.call("register_label", "rift_boss", _boss_portal, "Anclaje 01 · Jefe", Vector2(0.0, -22.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
+		ov.call("register_label", "rift_return", _return_portal, "Volver al Santuario", Vector2(0.0, -22.0), Color(0.0, 0.898039, 1.0, 1.0), "tag")
 
 
 func _on_chest_interacted(_interactor: Node2D) -> void:

@@ -34,6 +34,7 @@ func change_scene(scene_path: String, fade_sec: float = 0.35) -> void:
 
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+	GameState.is_cutscene_open = false
 	GameState.clear_transient_ui_state()
 
 	_is_transitioning = true
@@ -70,6 +71,9 @@ func _run_transition(scene_path: String, fade_sec: float) -> void:
 
 
 func _swap_world_scene(scene_path: String) -> void:
+	for overlay: Node in get_tree().get_nodes_in_group("world_label_overlay"):
+		if overlay.has_method("clear_all"):
+			overlay.call("clear_all")
 	if _active_scene != null and is_instance_valid(_active_scene):
 		_active_scene.queue_free()
 		_active_scene = null

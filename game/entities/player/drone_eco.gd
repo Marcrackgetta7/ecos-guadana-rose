@@ -26,10 +26,19 @@ var _was_qa_open: bool = false
 
 
 func _ready() -> void:
+	_bubble_panel.visible = false
 	_style_bubble()
 	EventBus.drone_expression_changed.connect(_on_expression_requested)
 	EventBus.drone_bubble_requested.connect(_on_bubble_requested)
 	_apply_expression_visuals("normal")
+	call_deferred("_register_hd_bubble")
+
+
+func _register_hd_bubble() -> void:
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		overlays[0].call("register_label", "drone_bubble", self, "", Vector2(0.0, -18.0), Color(0.960784, 0.721569, 0.180392, 1.0), "bubble")
+		overlays[0].call("update_label", "drone_bubble", "", false, Color.WHITE)
 
 
 func set_target(node: Node2D) -> void:
@@ -119,6 +128,9 @@ func _process(delta: float) -> void:
 		_bubble_timer -= delta
 		if _bubble_timer <= 0.0:
 			_bubble_panel.visible = false
+			var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+			if not overlays.is_empty():
+				overlays[0].call("update_label", "drone_bubble", "", false, Color.WHITE)
 
 
 func _on_expression_requested(expr: String, duration: float) -> void:
@@ -130,9 +142,15 @@ func _on_expression_requested(expr: String, duration: float) -> void:
 
 
 func _on_bubble_requested(text: String, duration: float) -> void:
-	_bubble_label.text = text.replace("{drone_name}", GameState.drone_name)
-	_bubble_panel.visible = true
+	var formatted: String = text.replace("{drone_name}", GameState.drone_name)
+	_bubble_panel.visible = false
 	_bubble_timer = clampf(duration, 1.0, 5.0)
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		overlays[0].call("register_label", "drone_bubble", self, formatted, Vector2(0.0, -18.0), Color(0.960784, 0.721569, 0.180392, 1.0), "bubble")
+	else:
+		_bubble_label.text = formatted
+		_bubble_panel.visible = true
 
 
 func _apply_expression_visuals(expr: String) -> void:
