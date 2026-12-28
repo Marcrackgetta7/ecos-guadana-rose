@@ -34,6 +34,7 @@ func change_scene(scene_path: String, fade_sec: float = 0.35) -> void:
 
 	Engine.time_scale = 1.0
 	get_tree().paused = false
+	get_viewport().gui_release_focus()
 	GameState.is_cutscene_open = false
 	GameState.is_valentine_open = false
 	GameState.clear_transient_ui_state()

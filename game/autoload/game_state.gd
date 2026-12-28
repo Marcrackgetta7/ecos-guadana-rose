@@ -250,6 +250,7 @@ func reset_session() -> void:
 	is_qa_open = false
 	is_build_mode = false
 	current_scene_path = ""
+	current_rift_seed = ""
 	player_state = PlayerStateScript.new()
 	sanctuary_placed_props.clear()
 	sanctuary_debris_cleared.clear()
@@ -263,5 +264,6 @@ func reset_session() -> void:
 		"boss_1_victory_seen": false,
 		"boss_1_defeated": false,
 		"valentine_letter_read": false,
-		"east_wing_chest_opened": false
+		"east_wing_chest_opened": false,
+		"crimson_flower_unlocked": false
 	}

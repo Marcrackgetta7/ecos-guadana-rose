@@ -11,6 +11,12 @@ radius = 18.0
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_portal"]
 size = Vector2(28, 28)
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_east_barrier"]
+size = Vector2(8, 320)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_east_dock"]
+radius = 22.0
+
 [node name="SanctuaryHub" type="Node2D"]
 script = ExtResource("1_hub")
 
@@ -261,6 +267,39 @@ script = ExtResource("3_interact")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="EastWingChest/InteractZone"]
 shape = SubResource("CircleShape2D_spot")
+
+[node name="EastWingBarrier" type="StaticBody2D" parent="."]
+position = Vector2(336, 176)
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastWingBarrier"]
+shape = SubResource("RectangleShape2D_east_barrier")
+
+[node name="EnergyWall" type="ColorRect" parent="EastWingBarrier"]
+offset_left = -3.0
+offset_top = -160.0
+offset_right = 3.0
+offset_bottom = 160.0
+mouse_filter = 2
+color = Color(1, 0.164706, 0.521569, 0.36)
+
+[node name="CoreLine" type="ColorRect" parent="EastWingBarrier"]
+offset_left = -1.0
+offset_top = -160.0
+offset_right = 1.0
+offset_bottom = 160.0
+mouse_filter = 2
+color = Color(0, 0.898039, 1, 0.65)
+
+[node name="InteractZone" type="Area2D" parent="EastWingBarrier"]
+position = Vector2(-8, 0)
+collision_layer = 512
+collision_mask = 0
+script = ExtResource("3_interact")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="EastWingBarrier/InteractZone"]
+shape = SubResource("CircleShape2D_east_dock")
 
 [node name="PlayerTopDown" parent="." instance=ExtResource("2_player")]
 

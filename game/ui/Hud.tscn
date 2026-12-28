@@ -3,16 +3,20 @@
 [ext_resource type="Script" path="res://ui/hud.gd" id="1_hud"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_panel"]
-bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.9)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.18, 0.19, 0.28, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
+bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.164706, 0.180392, 0.270588, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar_bg"]
 bg_color = Color(0.09, 0.09, 0.14, 1)
@@ -46,10 +50,10 @@ corner_radius_top_left = 6
 corner_radius_top_right = 6
 corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
-content_margin_left = 22.0
-content_margin_top = 10.0
-content_margin_right = 22.0
-content_margin_bottom = 10.0
+content_margin_left = 16.0
+content_margin_top = 8.0
+content_margin_right = 16.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_toast"]
 bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.92)
@@ -90,6 +94,22 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_objective"]
+bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.84)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0, 0.898039, 1, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 16.0
+content_margin_top = 12.0
+content_margin_right = 16.0
+content_margin_bottom = 12.0
+
 [node name="Hud" type="Control"]
 layout_mode = 3
 anchors_preset = 15
@@ -102,15 +122,14 @@ script = ExtResource("1_hud")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 0
-offset_right = 360.0
-offset_bottom = 150.0
+offset_left = 24.0
+offset_top = 24.0
+offset_right = 364.0
+offset_bottom = 148.0
 mouse_filter = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 16
-theme_override_constants/margin_bottom = 16
 
 [node name="Panel" type="PanelContainer" parent="Margin"]
+custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
@@ -118,24 +137,25 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_panel")
 [node name="VBox" type="VBoxContainer" parent="Margin/Panel"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 
 [node name="HpRow" type="HBoxContainer" parent="Margin/Panel/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="HpLabel" type="Label" parent="Margin/Panel/VBox/HpRow"]
-custom_minimum_size = Vector2(36, 0)
+custom_minimum_size = Vector2(32, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.901961, 0.223529, 0.337255, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.301961, 0.427451, 1)
+theme_override_font_sizes/font_size = 18
 text = "HP"
 
 [node name="HpBar" type="ProgressBar" parent="Margin/Panel/VBox/HpRow"]
-custom_minimum_size = Vector2(180, 20)
+custom_minimum_size = Vector2(160, 18)
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
@@ -144,29 +164,30 @@ value = 100.0
 show_percentage = false
 
 [node name="HpValue" type="Label" parent="Margin/Panel/VBox/HpRow"]
-custom_minimum_size = Vector2(84, 0)
+custom_minimum_size = Vector2(82, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "100 / 100"
 horizontal_alignment = 2
 
 [node name="KiRow" type="HBoxContainer" parent="Margin/Panel/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
 [node name="KiLabel" type="Label" parent="Margin/Panel/VBox/KiRow"]
-custom_minimum_size = Vector2(36, 0)
+custom_minimum_size = Vector2(32, 0)
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 text = "KI"
 
 [node name="KiBar" type="ProgressBar" parent="Margin/Panel/VBox/KiRow"]
-custom_minimum_size = Vector2(180, 20)
+custom_minimum_size = Vector2(160, 18)
 layout_mode = 2
+size_flags_horizontal = 3
 size_flags_vertical = 4
 mouse_filter = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
@@ -175,37 +196,41 @@ value = 100.0
 show_percentage = false
 
 [node name="KiValue" type="Label" parent="Margin/Panel/VBox/KiRow"]
-custom_minimum_size = Vector2(84, 0)
+custom_minimum_size = Vector2(82, 0)
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 17
 text = "100 / 100"
 horizontal_alignment = 2
 
 [node name="FragmentsRow" type="HBoxContainer" parent="Margin/Panel/VBox"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="FragmentsLabel" type="Label" parent="Margin/Panel/VBox/FragmentsRow"]
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
-theme_override_font_sizes/font_size = 18
-text = "FRAGMENTS:"
+theme_override_colors/font_color = Color(0.796078, 0.835294, 0.882353, 1)
+theme_override_font_sizes/font_size = 16
+text = "FRAGMENTOS"
 
 [node name="FragmentsValue" type="Label" parent="Margin/Panel/VBox/FragmentsRow"]
 layout_mode = 2
+size_flags_horizontal = 3
 mouse_filter = 2
-theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 19
 text = "0"
 
-[node name="DashStatusLabel" type="Label" parent="Margin/Panel/VBox"]
+[node name="OverclockBadge" type="Label" parent="Margin/Panel/VBox/FragmentsRow"]
+visible = false
 layout_mode = 2
 mouse_filter = 2
-theme_override_colors/font_color = Color(0.65, 0.72, 0.85, 0.9)
-theme_override_font_sizes/font_size = 16
-text = "DASH: BLOQ"
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 14
+text = "OVERCLOCK"
+horizontal_alignment = 2
 
 [node name="WaveAnchor" type="CenterContainer" parent="."]
 layout_mode = 1
@@ -226,7 +251,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_wave")
 layout_mode = 2
 mouse_filter = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.92, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 18
 text = "Oleada 1/3 · Enemigos: 2"
 horizontal_alignment = 1
 
@@ -303,3 +328,37 @@ offset_right = 352.0
 grow_vertical = 2
 mouse_filter = 2
 color = Color(1, 0.92, 0.96, 0.85)
+
+[node name="ObjectivePanel" type="PanelContainer" parent="."]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -464.0
+offset_top = 24.0
+offset_right = -24.0
+offset_bottom = 112.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_objective")
+
+[node name="VBox" type="VBoxContainer" parent="ObjectivePanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="ObjectivePanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 14
+text = "OBJETIVO"
+
+[node name="ObjectiveText" type="Label" parent="ObjectivePanel/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.972549, 0.980392, 0.988235, 1)
+theme_override_font_sizes/font_size = 18
+text = "Habla con Marce y abre la Terminal del Núcleo"
+autowrap_mode = 2

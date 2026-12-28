@@ -51,6 +51,7 @@ var _melee_timer: float = 0.0
 var _melee_cooldown: float = 0.0
 var _melee_hit_ids: Dictionary = {}
 var _invuln_timer: float = 0.0
+var _hurtbox_grace_timer: float = 0.0
 var _knockback_timer: float = 0.0
 var _knockback_velocity: Vector2 = Vector2.ZERO
 var _interactables: Array[Area2D] = []
@@ -155,6 +156,10 @@ func _tick_timers(delta: float) -> void:
 		if _melee_timer <= 0.0:
 			_set_melee_active(false)
 	_invuln_timer = maxf(0.0, _invuln_timer - delta)
+	if _hurtbox_grace_timer > 0.0:
+		_hurtbox_grace_timer -= delta
+		if _hurtbox_grace_timer <= 0.0 and not _is_dashing:
+			_restore_hurtbox_layers()
 	_knockback_timer = maxf(0.0, _knockback_timer - delta)
 
 
@@ -192,20 +197,32 @@ func _start_dash(input_vec: Vector2) -> void:
 	_last_safe_position = global_position
 	_dash_direction = (input_vec if input_vec != Vector2.ZERO else _facing).normalized()
 	_facing = _dash_direction
+	_hurtbox_grace_timer = 0.0
 	set_collision_mask_value(3, false)
+	set_collision_mask_value(5, false)
+	_hurtbox.set_deferred("collision_layer", 0)
+	_hurtbox.set_deferred("collision_mask", 0)
 	AudioManager.play_sfx(&"sfx_dash_exec")
 	FxHelper.spawn_burst(get_parent(), global_position, Color(0.96, 0.72, 0.18, 1.0) if has_oc else Color(0.0, 0.898, 1.0, 1.0), 14 if has_oc else 8)
 	EventBus.player_dashed.emit()
+	EventBus.dash_cooldown_started.emit(self, _dash_cooldown, has_oc)
 
 
 func _end_dash(input_vec: Vector2 = Vector2.ZERO) -> void:
 	_is_dashing = false
 	velocity = input_vec * MOVE_SPEED if input_vec != Vector2.ZERO else Vector2.ZERO
 	set_collision_mask_value(3, true)
+	set_collision_mask_value(5, true)
+	_hurtbox_grace_timer = 0.06
 	_set_hurtbox_enabled(true)
 	if _is_over_gap(global_position):
 		var safe_tween: Tween = create_tween()
 		safe_tween.tween_property(self, "global_position", _last_safe_position, 0.10)
+
+
+func _restore_hurtbox_layers() -> void:
+	_hurtbox.set_deferred("collision_layer", 256)
+	_hurtbox.set_deferred("collision_mask", 128)
 
 
 func _is_over_gap(world_pos: Vector2) -> bool:

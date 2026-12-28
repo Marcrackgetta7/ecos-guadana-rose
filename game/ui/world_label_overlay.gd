@@ -3,11 +3,31 @@ extends Control
 var _world_container: Control = null
 var _world_viewport: SubViewport = null
 var _entries: Dictionary = {}
+var _ring_target: Node2D = null
+var _ring_elapsed: float = 0.0
+var _ring_duration: float = 0.0
+var _ring_overclock: bool = false
+var _ring_pulse_timer: float = 0.0
+var _ring_active: bool = false
+var _ring_screen_pos: Vector2 = Vector2.ZERO
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_to_group("world_label_overlay")
+	EventBus.dash_cooldown_started.connect(_on_dash_cooldown_started)
+
+
+func _on_dash_cooldown_started(target: Node2D, cooldown_duration: float, is_overclock: bool) -> void:
+	if not is_instance_valid(target) or cooldown_duration <= 0.0:
+		return
+	_ring_target = target
+	_ring_duration = cooldown_duration
+	_ring_elapsed = 0.0
+	_ring_overclock = is_overclock
+	_ring_pulse_timer = 0.0
+	_ring_active = true
+	queue_redraw()
 
 
 func configure(world_container: Control, world_viewport: SubViewport) -> void:
@@ -99,9 +119,13 @@ func clear_all() -> void:
 		if is_instance_valid(panel):
 			panel.queue_free()
 	_entries.clear()
+	_ring_active = false
+	_ring_target = null
+	_ring_pulse_timer = 0.0
+	queue_redraw()
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _world_container == null or _world_viewport == null:
 		return
 	var hide_all: bool = GameState.is_cutscene_open or GameState.is_on_title
@@ -139,6 +163,43 @@ func _process(_delta: float) -> void:
 
 	for rem_id: String in to_remove:
 		unregister_label(rem_id)
+
+	if _ring_active:
+		if hide_all or not is_instance_valid(_ring_target):
+			_ring_active = false
+			_ring_target = null
+			queue_redraw()
+		else:
+			var r_vp: Vector2 = _ring_target.get_global_transform_with_canvas().origin + Vector2(14.0, -18.0)
+			_ring_screen_pos = container_rect.position + (r_vp / vp_size) * container_rect.size
+			if _ring_elapsed < _ring_duration:
+				_ring_elapsed = minf(_ring_duration, _ring_elapsed + delta)
+				if _ring_elapsed >= _ring_duration:
+					_ring_pulse_timer = 0.22
+			else:
+				_ring_pulse_timer -= delta
+				if _ring_pulse_timer <= 0.0:
+					_ring_active = false
+			queue_redraw()
+
+
+func _draw() -> void:
+	if not _ring_active:
+		return
+	var base_radius: float = 15.0
+	var stroke_w: float = 4.5
+	var progress: float = clampf(_ring_elapsed / maxf(0.01, _ring_duration), 0.0, 1.0)
+	var accent: Color = Color(0.960784, 0.721569, 0.180392, 1.0) if _ring_overclock else Color(0.0, 0.898039, 1.0, 1.0)
+	var alpha_mult: float = 1.0
+	var r: float = base_radius
+	if _ring_elapsed >= _ring_duration:
+		var pt: float = 1.0 - clampf(_ring_pulse_timer / 0.22, 0.0, 1.0)
+		alpha_mult = 1.0 - pt
+		r = base_radius + pt * 5.0
+		accent = accent.lerp(Color.WHITE, 0.55)
+	draw_circle(_ring_screen_pos, r + 2.0, Color(0.0431373, 0.0431373, 0.0705882, 0.72 * alpha_mult))
+	draw_arc(_ring_screen_pos, r, 0.0, TAU, 32, Color(1.0, 1.0, 1.0, 0.16 * alpha_mult), stroke_w, true)
+	draw_arc(_ring_screen_pos, r, -PI * 0.5, -PI * 0.5 + TAU * progress, 32, Color(accent.r, accent.g, accent.b, alpha_mult), stroke_w, true)
 
 
 func _build_stylebox(style: String, _accent: Color) -> StyleBox:

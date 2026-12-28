@@ -1,6 +1,6 @@
 # Pipeline de Arte — Ecos de la Guadaña Rosé
 
-Scripts Python para preparar sprites pixel-art (`NEAREST`, alfa binario, paleta **Tecno-Ki 26**) y viñetas de cómic `.webp` (`1280x720`, 16:9).
+Scripts Python (3.12+) para procesar sprites pixel-art, retratos HD, viñetas cómic `.webp` y clips Flow `.mp4` → `.ogv` nativos de Godot 4.5.
 
 ## Instalación (PowerShell)
 
@@ -8,43 +8,59 @@ Scripts Python para preparar sprites pixel-art (`NEAREST`, alfa binario, paleta 
 python -m pip install -r tools/art_pipeline/requirements.txt
 ```
 
-## 1. Procesar un sprite (`pixelize_sprite.py`)
+Coloca archivos crudos sin procesar en `tools/art_pipeline/raw_input/` (ignorado por Git).
 
-Elimina el color de fondo (por defecto `#FF00FF`), limpia el canal alfa a binario (0/255), redimensiona con `NEAREST` y opcionalmente cuantiza los píxeles opacos a `palette_tecno_ki.json`.
+## 1. Spritesheets (`process_spritesheet.py`)
+
+Recorta bordes transparentes, reescala manteniendo proporción dentro de `--frame-size` (`NEAREST` por defecto) y alinea el píxel opaco más bajo al borde inferior (`0 px` de flotación).
 
 ```powershell
-# Sprite de 32px manteniendo proporción, eliminando #FF00FF y cuantizando a Tecno-Ki 26
-python tools/art_pipeline/pixelize_sprite.py `
-  --input .\raw\hero.png `
-  --output .\out\hero_32.png `
-  --size 32 `
-  --quantize
+# Desde carpeta de frames PNG (32x32, NEAREST, bottom-align activo)
+python tools/art_pipeline/process_spritesheet.py `
+  --input tools/art_pipeline/raw_input/san_idle `
+  --output game/assets/sprites/final/san/san_idle.png `
+  --frame-size 32x32
 
-# Sprite cuadrado 16x16 centrado sobre lienzo transparente con tolerancia personalizada
-python tools/art_pipeline/pixelize_sprite.py `
-  --input .\raw\item_orb.png `
-  --output .\out\item_orb_16.png `
-  --size 16 `
-  --square `
-  --remove-bg "#FF00FF" `
-  --tolerance 35 `
-  --quantize
-
-# Omitir eliminación de fondo y solo cuantizar manteniendo el tamaño original
-python tools/art_pipeline/pixelize_sprite.py `
-  --input .\raw\tile_wall.png `
-  --output .\out\tile_wall_tk26.png `
-  --remove-bg none `
-  --quantize
+# Desde tira horizontal de 4 frames (48x48 para boss)
+python tools/art_pipeline/process_spritesheet.py `
+  --input tools/art_pipeline/raw_input/boss_slash_strip.png `
+  --output game/assets/sprites/final/boss_01/boss_slash.png `
+  --frames 4 `
+  --frame-size 48x48 `
+  --filter NEAREST
 ```
 
-## 2. Convertir viñetas de cómic a WebP (`convert_comics_webp.py`)
-
-Recorre `.png`, `.jpg` y `.jpeg` en una carpeta, los recorta/ajusta centrados a `1280x720` (16:9) con `LANCZOS` y los exporta a `.webp` mostrando el ahorro en KB por archivo y total.
+## 2. Retratos HD y Viñetas Cómic (`process_comic_asset.py`)
 
 ```powershell
-python tools/art_pipeline/convert_comics_webp.py `
-  --input-dir .\raw\comics `
-  --output-dir .\out\comics `
-  --quality 85
+# Retrato HD 512x512 -> game/assets/portraits/san_happy.webp
+python tools/art_pipeline/process_comic_asset.py `
+  --mode portrait `
+  --input tools/art_pipeline/raw_input/san_happy.png `
+  --name san_happy
+
+# Viñeta cómic 16:9 1600x900 (q=88) -> game/assets/comics/ch1_p01.webp
+python tools/art_pipeline/process_comic_asset.py `
+  --mode panel `
+  --input tools/art_pipeline/raw_input/ch1_p01.png `
+  --name ch1_p01 `
+  --quality 88
+```
+
+## 3. Clips Flow `.mp4` → `.ogv` + Fallback `.webp` (`convert_flow_video.py`)
+
+Requiere `ffmpeg` en el `PATH` (`winget install Gyan.FFmpeg`). Exporta Ogg Theora mudo en `game/assets/comics/<nombre>.ogv` y el primer frame en `<nombre>.webp`.
+
+```powershell
+python tools/art_pipeline/convert_flow_video.py `
+  --input tools/art_pipeline/raw_input/ch1_p02.mp4 `
+  --name ch1_p02
+```
+
+## 4. Auditoría de Assets (`audit_assets.py`)
+
+Muestra el checklist `[OK]` vs `[PENDIENTE]` de retratos, viñetas/clips y sprites finales.
+
+```powershell
+python tools/art_pipeline/audit_assets.py
 ```

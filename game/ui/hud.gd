@@ -5,7 +5,7 @@ extends Control
 @onready var _ki_bar: ProgressBar = $Margin/Panel/VBox/KiRow/KiBar
 @onready var _ki_value: Label = $Margin/Panel/VBox/KiRow/KiValue
 @onready var _fragments_value: Label = $Margin/Panel/VBox/FragmentsRow/FragmentsValue
-@onready var _dash_status_label: Label = $Margin/Panel/VBox/DashStatusLabel
+@onready var _overclock_badge: Label = $Margin/Panel/VBox/FragmentsRow/OverclockBadge
 @onready var _wave_badge: PanelContainer = $WaveAnchor/WaveBadge
 @onready var _wave_label: Label = $WaveAnchor/WaveBadge/WaveLabel
 @onready var _toast_panel: PanelContainer = $ToastAnchor/ToastPanel
@@ -14,8 +14,11 @@ extends Control
 @onready var _boss_name_label: Label = $BossAnchor/BossPanel/VBox/BossNameLabel
 @onready var _boss_hp_bar: ProgressBar = $BossAnchor/BossPanel/VBox/BossHpBar
 @onready var _boss_phase_marker: ColorRect = $BossAnchor/BossPanel/VBox/BossHpBar/PhaseMarker
+@onready var _objective_panel: PanelContainer = $ObjectivePanel
+@onready var _objective_text: Label = $ObjectivePanel/VBox/ObjectiveText
 
 var _toast_tween: Tween = null
+var _last_debris_count: int = -1
 
 
 func _ready() -> void:
@@ -31,6 +34,8 @@ func _ready() -> void:
 	EventBus.boss_phase_changed.connect(_on_boss_phase_changed)
 	EventBus.boss_defeated.connect(_on_boss_defeated)
 	EventBus.scene_changed.connect(_on_scene_changed)
+	EventBus.story_flag_changed.connect(_on_story_flag_changed)
+	EventBus.cutscene_finished.connect(_on_cutscene_finished)
 
 	_wave_badge.visible = false
 	_toast_panel.visible = false
@@ -41,31 +46,52 @@ func _ready() -> void:
 	_on_hp_changed(ps.hp, ps.max_hp)
 	_on_ki_changed(ps.ki, ps.max_ki)
 	_on_fragments_changed(ps.fragments)
-	_update_dash_status()
+	_overclock_badge.visible = ps.has_dash_overclock
+	_refresh_objective()
 
 
 func _process(_delta: float) -> void:
 	if visible:
-		_update_dash_status()
+		_overclock_badge.visible = GameState.player_state.has_dash_overclock
+		_objective_panel.visible = not GameState.is_on_title and not GameState.is_cutscene_open
+		var cur_debris: int = GameState.sanctuary_debris_cleared.size()
+		if cur_debris != _last_debris_count:
+			_last_debris_count = cur_debris
+			_refresh_objective()
 
 
-func _update_dash_status() -> void:
-	var has_oc: bool = GameState.player_state.has_dash_overclock
-	var players: Array[Node] = get_tree().get_nodes_in_group("player")
-	var cd: float = 0.0
-	if not players.is_empty():
-		var val: Variant = players[0].get("_dash_cooldown")
-		if val != null:
-			cd = float(val)
-	if cd > 0.02:
-		_dash_status_label.text = "DASH: %.1fs" % cd
-		_dash_status_label.modulate = Color(0.96, 0.72, 0.18, 0.95)
-	elif has_oc:
-		_dash_status_label.text = "DASH: OVERCLOCK"
-		_dash_status_label.modulate = Color(0.96, 0.78, 0.22, 1.0)
+func _on_story_flag_changed(_flag_key: String, _value: bool) -> void:
+	_refresh_objective()
+
+
+func _on_cutscene_finished(_cutscene_id: String) -> void:
+	_refresh_objective()
+
+
+func _refresh_objective() -> void:
+	var kidnapped: bool = bool(GameState.story_flags.get("marce_kidnapped", false))
+	var repaired: bool = bool(GameState.story_flags.get("portal_1_repaired", false))
+	var boss_done: bool = bool(GameState.story_flags.get("boss_1_defeated", false))
+	var letter_read: bool = bool(GameState.story_flags.get("valentine_letter_read", false))
+	var chest_open: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
+	var spath: String = SceneRouter.current_scene_path
+	if not kidnapped:
+		_objective_text.text = "Habla con Marce y abre la Terminal del Núcleo"
+	elif not repaired:
+		_objective_text.text = "Despeja los escombros del Portal Norte (%d/3)" % mini(3, GameState.sanctuary_debris_cleared.size())
+	elif not boss_done:
+		if spath.contains("/bosses/"):
+			_objective_text.text = "Derrota al Centinela del Tajo"
+		elif spath.contains("/rifts/"):
+			_objective_text.text = "Avanza por la Grieta hasta el Anclaje 01"
+		else:
+			_objective_text.text = "Entra a la Grieta 01 y derrota al Centinela del Tajo"
+	elif not letter_read:
+		_objective_text.text = "Abre la Terminal del Núcleo y ejecuta sorpresa_14feb_2027.exe"
+	elif not chest_open:
+		_objective_text.text = "Cruza el río al Este con Dash [Shift] y abre el Cofre"
 	else:
-		_dash_status_label.text = "DASH: LISTO"
-		_dash_status_label.modulate = Color(0.0, 0.9, 1.0, 1.0)
+		_objective_text.text = "Acto 1 completado · Decora el Santuario o reintenta el Anclaje 01"
 
 
 func _on_visibility_requested(should_show: bool) -> void:
@@ -77,6 +103,7 @@ func _on_scene_changed(scene_path: String) -> void:
 		_wave_badge.visible = false
 	if not scene_path.contains("/bosses/"):
 		_boss_panel.visible = false
+	_refresh_objective()
 
 
 func _on_boss_started(boss_name: String, max_hp: int) -> void:

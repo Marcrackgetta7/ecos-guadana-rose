@@ -55,6 +55,7 @@ var _melee_buffer_timer: float = 0.0
 var _ki_buffer_timer: float = 0.0
 var _melee_timer: float = 0.0
 var _melee_cooldown: float = 0.0
+var _hurtbox_grace_timer: float = 0.0
 var _melee_hit_ids: Dictionary = {}
 var _invuln_timer: float = 0.0
 var _interactables: Array[Area2D] = []
@@ -200,6 +201,10 @@ func _tick_timers(delta: float) -> void:
 	_dash_cooldown = maxf(0.0, _dash_cooldown - delta)
 	_melee_cooldown = maxf(0.0, _melee_cooldown - delta)
 	_invuln_timer = maxf(0.0, _invuln_timer - delta)
+	if _hurtbox_grace_timer > 0.0:
+		_hurtbox_grace_timer -= delta
+		if _hurtbox_grace_timer <= 0.0 and not _is_dashing:
+			_restore_hurtbox_layers()
 	if _melee_timer > 0.0:
 		_melee_timer -= delta
 		if _melee_timer <= 0.0:
@@ -236,15 +241,27 @@ func _start_dash() -> void:
 	_dash_start_pos = global_position
 	_dash_timer = DASH_DURATION
 	_dash_cooldown = DASH_COOLDOWN * (0.75 if has_oc else 1.0)
+	_hurtbox_grace_timer = 0.0
+	set_collision_mask_value(5, false)
+	_hurtbox.set_deferred("collision_layer", 0)
+	_hurtbox.set_deferred("collision_mask", 0)
 	AudioManager.play_sfx(&"sfx_dash_exec")
 	FxHelper.spawn_burst(get_parent(), global_position, Color(0.96, 0.72, 0.18, 1.0) if has_oc else Color(0.0, 0.898, 1.0, 1.0), 14 if has_oc else 8)
 	EventBus.player_dashed.emit()
+	EventBus.dash_cooldown_started.emit(self, _dash_cooldown, has_oc)
 
 
 func _end_dash(axis: float = 0.0) -> void:
 	_is_dashing = false
 	velocity.x = axis * MOVE_SPEED if absf(axis) > 0.01 else 0.0
+	set_collision_mask_value(5, true)
+	_hurtbox_grace_timer = 0.06
 	_set_hurtbox_enabled(true)
+
+
+func _restore_hurtbox_layers() -> void:
+	_hurtbox.set_deferred("collision_layer", 256)
+	_hurtbox.set_deferred("collision_mask", 128)
 
 
 func _start_melee() -> void:

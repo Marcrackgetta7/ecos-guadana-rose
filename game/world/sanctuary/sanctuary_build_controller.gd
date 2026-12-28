@@ -78,6 +78,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _is_active:
 		return
 
+	if event.is_action_pressed("pause"):
+		_set_active(false, true)
+		get_viewport().set_input_as_handled()
+		return
+
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_ev: InputEventKey = event as InputEventKey
 		var idx: int = key_ev.physical_keycode - KEY_1

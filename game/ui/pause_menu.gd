@@ -34,7 +34,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("pause"):
 		return
-	if GameState.is_on_title or GameState.is_cutscene_open or GameState.is_valentine_open:
+	if GameState.is_on_title or GameState.is_cutscene_open or GameState.is_valentine_open or GameState.is_build_mode:
 		return
 	if GameState.is_qa_open or GameState.is_dialogue_open:
 		EventBus.close_overlays_requested.emit()

@@ -1,7 +1,9 @@
 extends Control
 
 const DIALOGUE_DATA_PATH: String = "res://data/dialogues/act1_dialogues.json"
+const PORTRAITS_DIR: String = "res://assets/portraits/"
 const CHARS_PER_SECOND: float = 45.0
+const PORTRAIT_TWEEN_DURATION: float = 0.12
 
 const SPEAKER_COLORS: Dictionary = {
 	"San": Color(0.0, 0.898039, 1.0, 1.0),
@@ -32,6 +34,8 @@ var _visible_chars_f: float = 0.0
 var _blip_accum: float = 0.0
 var _toast_timer: float = 0.0
 var _panel_style: StyleBoxFlat = null
+var _last_portrait_key: String = ""
+var _portrait_tween: Tween = null
 
 
 func _ready() -> void:
@@ -140,15 +144,30 @@ func _show_current_line() -> void:
 	_expr_badge.text = expr
 	_portrait_frame.color = color.darkened(0.84)
 
-	var portrait_path: String = str(line.get("portrait_path", ""))
-	if not portrait_path.is_empty() and ResourceLoader.exists(portrait_path):
-		_portrait_tex.texture = ResourceLoader.load(portrait_path) as Texture2D
-		_portrait_tex.visible = true
-		_emblem_label.visible = false
+	var resolved_portrait_path: String = _resolve_portrait_path(line, raw_speaker, expr)
+	var current_portrait_key: String = "%s:%s:%s" % [_normalize_speaker_key(raw_speaker), expr.strip_edges().to_lower(), resolved_portrait_path]
+	var portrait_changed: bool = current_portrait_key != _last_portrait_key
+	_last_portrait_key = current_portrait_key
+
+	if not resolved_portrait_path.is_empty():
+		var loaded_tex: Texture2D = ResourceLoader.load(resolved_portrait_path) as Texture2D
+		if loaded_tex != null:
+			_portrait_tex.texture = loaded_tex
+			_portrait_tex.visible = true
+			_emblem_label.visible = false
+			if portrait_changed:
+				_play_portrait_tween(_portrait_tex)
+		else:
+			_portrait_tex.visible = false
+			_emblem_label.visible = true
+			_emblem_label.text = speaker.left(1).to_upper()
 	else:
+		_portrait_tex.texture = null
 		_portrait_tex.visible = false
 		_emblem_label.visible = true
 		_emblem_label.text = speaker.left(1).to_upper()
+		if portrait_changed:
+			_play_portrait_tween(_emblem_label)
 
 	if not drone_expr.is_empty():
 		EventBus.drone_expression_changed.emit(drone_expr, 0.0)
@@ -177,6 +196,10 @@ func _close() -> void:
 	_active_sequence_id = ""
 	_is_open = false
 	_is_typing = false
+	_last_portrait_key = ""
+	if _portrait_tween != null and _portrait_tween.is_valid():
+		_portrait_tween.kill()
+		_portrait_tween = null
 	_panel.visible = false
 	GameState.is_dialogue_open = false
 	get_viewport().gui_release_focus()
@@ -198,3 +221,55 @@ func _on_toast_requested(message: String, duration: float) -> void:
 
 func _format_text(raw: String) -> String:
 	return raw.replace("{drone_name}", GameState.drone_name)
+
+
+func _normalize_speaker_key(raw_speaker: String) -> String:
+	var cleaned: String = raw_speaker.strip_edges()
+	if cleaned == "{drone_name}":
+		return "drone"
+	match cleaned:
+		"San":
+			return "san"
+		"Marce":
+			return "marce"
+		"Black":
+			return "black"
+		"Drone":
+			return "drone"
+		"Sistema":
+			return "sistema"
+		_:
+			return cleaned.to_lower().replace(" ", "_")
+
+
+func _resolve_portrait_path(line: Dictionary, raw_speaker: String, expr: String) -> String:
+	var explicit_path: String = str(line.get("portrait_path", "")).strip_edges()
+	if not explicit_path.is_empty() and ResourceLoader.exists(explicit_path):
+		return explicit_path
+
+	var speaker_key: String = _normalize_speaker_key(raw_speaker)
+	var expr_key: String = expr.strip_edges().to_lower()
+	if not expr_key.is_empty():
+		var expr_path: String = "%s%s_%s.webp" % [PORTRAITS_DIR, speaker_key, expr_key]
+		if ResourceLoader.exists(expr_path):
+			return expr_path
+
+	var normal_path: String = "%s%s_normal.webp" % [PORTRAITS_DIR, speaker_key]
+	if ResourceLoader.exists(normal_path):
+		return normal_path
+
+	return ""
+
+
+func _play_portrait_tween(target: Control) -> void:
+	if _portrait_tween != null and _portrait_tween.is_valid():
+		_portrait_tween.kill()
+	target.pivot_offset = target.size * 0.5
+	target.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	target.scale = Vector2(0.94, 0.94)
+	_portrait_tween = create_tween()
+	_portrait_tween.set_parallel(true)
+	_portrait_tween.set_ease(Tween.EASE_OUT)
+	_portrait_tween.set_trans(Tween.TRANS_QUAD)
+	_portrait_tween.tween_property(target, "modulate:a", 1.0, PORTRAIT_TWEEN_DURATION)
+	_portrait_tween.tween_property(target, "scale", Vector2.ONE, PORTRAIT_TWEEN_DURATION)

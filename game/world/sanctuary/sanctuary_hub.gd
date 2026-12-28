@@ -55,15 +55,22 @@ const DEBRIS_CELLS: Array[Vector2i] = [Vector2i(14, 6), Vector2i(15, 6), Vector2
 @onready var _portal_zone: Area2D = $RiftPortal/InteractZone
 @onready var _boss_trophy: Node2D = $BossTrophy
 @onready var _boss_trophy_zone: Area2D = $BossTrophy/InteractZone
+@onready var _chest_root: Node2D = $EastWingChest
 @onready var _chest_sprite: Sprite2D = $EastWingChest/Sprite2D
 @onready var _chest_label: Label = $EastWingChest/Label
 @onready var _chest_zone: Area2D = $EastWingChest/InteractZone
+@onready var _east_barrier: StaticBody2D = $EastWingBarrier
+@onready var _east_barrier_col: CollisionShape2D = $EastWingBarrier/CollisionShape2D
+@onready var _east_barrier_wall: ColorRect = $EastWingBarrier/EnergyWall
+@onready var _east_barrier_zone: Area2D = $EastWingBarrier/InteractZone
 
 var _debris_nodes: Dictionary = {}
 var _drone: Node2D = null
 var _ambient_timer: float = 28.0
 var _last_bubble_idx: int = -1
 var _ambient_bubbles: Array[String] = []
+var _east_pulse_t: float = 0.0
+var _was_east_unlocked: bool = false
 
 
 func _ready() -> void:
@@ -80,13 +87,36 @@ func _ready() -> void:
 	_apply_world_story_state()
 	_register_hd_labels()
 	_place_player_and_camera()
+	GameState.player_state.reset_vitals()
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	EventBus.cutscene_finished.connect(_on_cutscene_finished)
+	EventBus.story_flag_changed.connect(_on_story_flag_changed)
 	_load_ambient_bubbles()
 	AudioManager.play_sanctuary_playlist()
 
 
+func _exit_tree() -> void:
+	if EventBus.dialogue_finished.is_connected(_on_dialogue_finished):
+		EventBus.dialogue_finished.disconnect(_on_dialogue_finished)
+	if EventBus.cutscene_finished.is_connected(_on_cutscene_finished):
+		EventBus.cutscene_finished.disconnect(_on_cutscene_finished)
+	if EventBus.story_flag_changed.is_connected(_on_story_flag_changed):
+		EventBus.story_flag_changed.disconnect(_on_story_flag_changed)
+
+
+func _on_story_flag_changed(flag_key: String, _value: bool) -> void:
+	if flag_key == "boss_1_defeated" or flag_key == "valentine_letter_read" or flag_key == "east_wing_chest_opened":
+		var was_open: bool = _was_east_unlocked
+		_apply_east_wing_seal()
+		if not was_open and _was_east_unlocked:
+			AudioManager.play_sfx(&"sfx_unlock_major")
+			EventBus.toast_requested.emit("¡Sello del Ala Este desactivado! Cruza el río con Dash [Shift]", 3.5)
+
+
 func _process(delta: float) -> void:
+	if not _was_east_unlocked:
+		_east_pulse_t += delta
+		_east_barrier_wall.color.a = 0.28 + sin(_east_pulse_t * 3.2) * 0.10
 	if not bool(GameState.story_flags.get("marce_kidnapped", false)):
 		return
 	if GameState.is_gameplay_blocked() or _ambient_bubbles.is_empty():
@@ -116,13 +146,6 @@ func _load_ambient_bubbles() -> void:
 			for entry: Variant in raw as Array:
 				_ambient_bubbles.append(str(entry))
 	file.close()
-
-
-func _exit_tree() -> void:
-	if EventBus.dialogue_finished.is_connected(_on_dialogue_finished):
-		EventBus.dialogue_finished.disconnect(_on_dialogue_finished)
-	if EventBus.cutscene_finished.is_connected(_on_cutscene_finished):
-		EventBus.cutscene_finished.disconnect(_on_cutscene_finished)
 
 
 func _setup_drone() -> void:
@@ -161,6 +184,27 @@ func _apply_world_story_state() -> void:
 		_debris_nodes.clear()
 		_portal_zone.set_deferred("monitoring", false)
 		_portal_zone.set_deferred("monitorable", false)
+	_apply_east_wing_seal()
+
+
+func _is_east_wing_unlocked() -> bool:
+	var boss_done: bool = bool(GameState.story_flags.get("boss_1_defeated", false))
+	var letter_read: bool = bool(GameState.story_flags.get("valentine_letter_read", false))
+	var chest_open: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
+	return (boss_done and letter_read) or chest_open
+
+
+func _apply_east_wing_seal() -> void:
+	var unlocked: bool = _is_east_wing_unlocked()
+	_was_east_unlocked = unlocked
+	_east_barrier.visible = not unlocked
+	_east_barrier_col.set_deferred("disabled", unlocked)
+	_east_barrier_zone.set_deferred("monitoring", not unlocked)
+	_east_barrier_zone.set_deferred("monitorable", not unlocked)
+	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
+	if not overlays.is_empty():
+		var opened: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
+		overlays[0].call("update_label", "hub_chest", "Recuerdo 14 Feb" if opened else "Tesoro", unlocked, Color(0.960784, 0.721569, 0.180392, 1.0))
 
 
 func _build_tileset() -> TileSet:
@@ -356,9 +400,10 @@ func _register_hd_labels() -> void:
 	ov.call("register_label", "hub_marce", _marce_root, "Marce", Vector2(0.0, -24.0), Color(0.55, 0.88, 1.0, 1.0), "tag")
 	ov.call("register_label", "hub_core", get_node("SaveTerminal"), "Núcleo", Vector2(0.0, -18.0), Color(0.0, 0.898039, 1.0, 1.0), "tag")
 	ov.call("register_label", "hub_portal", _portal_root, "Grieta 01", Vector2(0.0, -20.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
-	ov.call("register_label", "hub_trophy", _boss_trophy, "Re-duelo Jefe 01", Vector2(0.0, -22.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
+	ov.call("register_label", "hub_trophy", _boss_trophy, "Anclaje 01 · Revancha", Vector2(0.0, -22.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
 	var opened: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
-	ov.call("register_label", "hub_chest", get_node("EastWingChest"), "Recuerdo 14 Feb" if opened else "Tesoro", Vector2(0.0, -16.0), Color(0.960784, 0.721569, 0.180392, 1.0), "tag")
+	ov.call("register_label", "hub_chest", _chest_root, "Recuerdo 14 Feb" if opened else "Tesoro", Vector2(0.0, -16.0), Color(0.960784, 0.721569, 0.180392, 1.0), "tag")
+	ov.call("update_label", "hub_chest", "Recuerdo 14 Feb" if opened else "Tesoro", _is_east_wing_unlocked(), Color(0.960784, 0.721569, 0.180392, 1.0))
 
 
 func _setup_east_chest() -> void:
@@ -377,7 +422,13 @@ func _connect_interactables() -> void:
 	_portal_zone.connect("interacted", _on_rift_portal_interacted)
 	_boss_trophy_zone.connect("interacted", _on_boss_trophy_interacted)
 	_chest_zone.connect("interacted", _on_east_chest_interacted)
+	_east_barrier_zone.connect("interacted", _on_east_barrier_interacted)
 	_refresh_portal_state()
+
+
+func _on_east_barrier_interacted(_interactor: Node2D) -> void:
+	AudioManager.play_sfx(&"sfx_ui_hover")
+	EventBus.toast_requested.emit("Ala Este sellada · Derrota al Anclaje 01 y abre sorpresa_14feb_2027.exe", 3.0)
 
 	var boss_done: bool = GameState.is_boss_1_defeated()
 	_boss_trophy.visible = boss_done
