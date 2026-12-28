@@ -38,15 +38,20 @@ func register_label(
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_color_override("font_color", color if style != "bubble" else Color(0.98, 0.96, 0.92, 1.0))
 	label.add_theme_color_override("font_outline_color", Color(0.0431373, 0.0431373, 0.0705882, 1.0))
-	label.add_theme_constant_override("outline_size", 3)
 
 	if style == "bubble":
+		label.add_theme_constant_override("outline_size", 3)
 		label.add_theme_font_size_override("font_size", 17)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		panel.custom_minimum_size = Vector2(80.0, 0.0)
 	elif style == "prompt":
+		label.add_theme_constant_override("outline_size", 3)
 		label.add_theme_font_size_override("font_size", 18)
 	else:
+		label.add_theme_constant_override("outline_size", 5)
+		label.add_theme_color_override("font_shadow_color", Color(0.0431373, 0.0431373, 0.0705882, 0.85))
+		label.add_theme_constant_override("shadow_offset_x", 1)
+		label.add_theme_constant_override("shadow_offset_y", 2)
 		label.add_theme_font_size_override("font_size", 18)
 
 	panel.add_child(label)
@@ -136,7 +141,9 @@ func _process(_delta: float) -> void:
 		unregister_label(rem_id)
 
 
-func _build_stylebox(style: String, accent: Color) -> StyleBoxFlat:
+func _build_stylebox(style: String, _accent: Color) -> StyleBox:
+	if style != "bubble" and style != "prompt":
+		return StyleBoxEmpty.new()
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	if style == "bubble":
 		sb.bg_color = Color(0.055, 0.055, 0.095, 0.92)
@@ -168,19 +175,4 @@ func _build_stylebox(style: String, accent: Color) -> StyleBoxFlat:
 		sb.border_width_top = 2
 		sb.border_width_right = 2
 		sb.border_width_bottom = 2
-	else:
-		sb.bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.78)
-		sb.border_color = Color(accent.r, accent.g, accent.b, 0.80)
-		sb.corner_radius_top_left = 4
-		sb.corner_radius_top_right = 4
-		sb.corner_radius_bottom_right = 4
-		sb.corner_radius_bottom_left = 4
-		sb.content_margin_left = 9.0
-		sb.content_margin_right = 9.0
-		sb.content_margin_top = 2.0
-		sb.content_margin_bottom = 2.0
-		sb.border_width_left = 1
-		sb.border_width_top = 1
-		sb.border_width_right = 1
-		sb.border_width_bottom = 1
 	return sb
