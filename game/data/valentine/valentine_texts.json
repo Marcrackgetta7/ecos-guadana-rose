@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "main_letter": {
+    "title": "sorpresa_14feb_2027.exe",
+    "subtitle": "Compilado con cariño para mi novia, San · 14/02/2027",
+    "body": "Hola, mi amor:\n\nSi estás leyendo esto significa que no solo aguantaste mis bromas de Python y mis cables sueltos, sino que además te abriste paso por una grieta en 2D y le ganaste al Centinela del Tajo. Honestamente, no me sorprende nada: cuando te propones algo, haces que hasta lo imposible compile a la primera.\n\nArmé este pequeño Santuario porque quería regalarte un lugar nuestro este 14 de febrero de 2027. Un rincón donde pudieras construir a tu ritmo, descansar junto al río, y acordarte de que incluso cuando el mundo se llena de bugs o días pesados, siempre voy a estar en tu equipo.\n\nGracias por elegirme, por reírte conmigo cuando algo explota en consola y por hacer que cada proyecto sea mejor a tu lado. Feliz San Valentín, mi ingeniera favorita.",
+    "signature": "— Marce (y tu respaldo portátil {drone_name})"
+  },
+  "east_wing_note": {
+    "title": "Recuerdo del Ala Este · 14/02/2027",
+    "subtitle": "Nota cifrada del cofre secreto",
+    "body": "¡Lo encontraste, mi vida! Sabía que tu curiosidad no te iba a dejar quedarte en la orilla del río sin ver qué brillaba del otro lado.\n\nGuarda este pequeño extra: dejé desbloqueado el plano de la Flor Digital Carmesí en tu barra de construcción [B]. Planta tantas como quieras en nuestro claro del oeste; cada una lleva un poquito de nuestro color y nuestro código.",
+    "signature": "— Con todo mi cariño, Marce ({drone_name})"
+  },
+  "corrupted_preview": "Archivo sorpresa_14feb_2027.exe fragmentado por la fisura. Recupera la Esfera #1 en el Anclaje 01 para reconstruir el paquete completo.",
+  "drone_ambient_bubbles": [
+    "Feliz 14 de febrero, mi amor ^_^",
+    "Tu código y tu sonrisa: 0 errores.",
+    "Si el Santuario tuviera estrellas, tú las ganas todas.",
+    "¿Pausa para café y abrazos? Yo invito.",
+    "Definitivamente eres mi commit favorito.",
+    "Mi novia vence jefes y además diseña increíble.",
+    "Python dice: import amor_por_san -> OK.",
+    "Aquí cuidando tus cables mientras construyes.",
+    "Qué suerte la mía de estar en tu equipo, mi vida.",
+    "Nota mental: seguir enamorando a San cada día."
+  ],
+  "flower_placed_bubbles": [
+    "¡Qué hermosa Flor Carmesí, mi amor!",
+    "Un pedacito de nuestro 14 de febrero aquí.",
+    "Ese toque Rosé quedó perfecto, mi ingeniera."
+  ]
+}

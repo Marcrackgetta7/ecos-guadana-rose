@@ -1,0 +1,153 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://ui/valentine_overlay.gd" id="1_valentine"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.070588, 0.070588, 0.117647, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.164706, 0.521569, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 42.0
+content_margin_top = 32.0
+content_margin_right = 42.0
+content_margin_bottom = 32.0
+
+[node name="ValentineOverlay" type="Control"]
+process_mode = 3
+visible = false
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_valentine")
+
+[node name="Dimmer" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0431373, 0.0431373, 0.0705882, 0.82)
+
+[node name="Center" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(960, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="TerminalView" type="VBoxContainer" parent="Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Header" type="Label" parent="Center/Card/TerminalView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.164706, 0.521569, 1)
+theme_override_font_sizes/font_size = 30
+text = "NÚCLEO DEL SANTUARIO · 14/02/2027"
+horizontal_alignment = 1
+
+[node name="StatusLine" type="Label" parent="Center/Card/TerminalView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 0.95)
+theme_override_font_sizes/font_size = 18
+text = "Esferas: 0/7 · Dificultad: normal · Dron: Mini-Marce"
+horizontal_alignment = 1
+
+[node name="SaveBtn" type="Button" parent="Center/Card/TerminalView"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Guardar y Sincronizar"
+
+[node name="MainExeBtn" type="Button" parent="Center/Card/TerminalView"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Ejecutar sorpresa_14feb_2027.exe"
+
+[node name="EastNoteBtn" type="Button" parent="Center/Card/TerminalView"]
+custom_minimum_size = Vector2(0, 50)
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "Nota del Ala Este"
+
+[node name="FeedbackLabel" type="Label" parent="Center/Card/TerminalView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="CloseTerminalBtn" type="Button" parent="Center/Card/TerminalView"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Cerrar [Esc]"
+
+[node name="LetterView" type="VBoxContainer" parent="Center/Card"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Badge" type="Label" parent="Center/Card/LetterView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 18
+text = "♥  14 · 02 · 2027  ♥"
+horizontal_alignment = 1
+
+[node name="LetterTitle" type="Label" parent="Center/Card/LetterView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.164706, 0.521569, 1)
+theme_override_font_sizes/font_size = 32
+text = "sorpresa_14feb_2027.exe"
+horizontal_alignment = 1
+
+[node name="LetterSubtitle" type="Label" parent="Center/Card/LetterView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898039, 1, 0.9)
+theme_override_font_sizes/font_size = 19
+text = ""
+horizontal_alignment = 1
+
+[node name="BodyScroll" type="ScrollContainer" parent="Center/Card/LetterView"]
+custom_minimum_size = Vector2(0, 340)
+layout_mode = 2
+
+[node name="LetterBody" type="Label" parent="Center/Card/LetterView/BodyScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.96, 0.95, 0.92, 1)
+theme_override_font_sizes/font_size = 22
+text = ""
+autowrap_mode = 2
+
+[node name="LetterSignature" type="Label" parent="Center/Card/LetterView"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_font_sizes/font_size = 22
+text = ""
+horizontal_alignment = 2
+
+[node name="CloseLetterBtn" type="Button" parent="Center/Card/LetterView"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+theme_override_font_sizes/font_size = 19
+text = "Cerrar / Volver [Esc]"

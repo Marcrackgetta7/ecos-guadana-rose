@@ -1,6 +1,7 @@
 extends Node2D
 
 const CATALOG_PATH: String = "res://data/sanctuary_build_catalog.json"
+const VALENTINE_TEXTS_PATH: String = "res://data/valentine/valentine_texts.json"
 const BUILD_BUBBLES: Array[String] = [
 	"¡Qué bien te quedó eso, mi amor!",
 	"Sin bugs visuales... ¡puro arte!",
@@ -138,6 +139,7 @@ func _load_catalog() -> void:
 			"label": str(entry.get("label", String(item_id))),
 			"layer": str(entry.get("layer", "decor")),
 			"solid": bool(entry.get("solid", true)),
+			"unlock_flag": str(entry.get("unlock_flag", "")),
 			"tex": _make_atlas(tex, rect)
 		}
 		_item_order.append(item_id)
@@ -197,6 +199,9 @@ func _can_place_at(cell: Vector2i, item_id: StringName) -> bool:
 		return false
 	if _placed_nodes.has(_cell_key(cell)):
 		return false
+	var unlock_flag: String = str(_catalog[item_id].get("unlock_flag", ""))
+	if not unlock_flag.is_empty() and not bool(GameState.story_flags.get(unlock_flag, false)):
+		return false
 	var cost: int = int(_catalog[item_id]["cost"])
 	if GameState.player_state.fragments < cost:
 		return false
@@ -229,10 +234,29 @@ func _try_place(cell: Vector2i) -> void:
 		"id": String(_selected_id), "item_id": String(_selected_id),
 		"cell_x": cell.x, "cell_y": cell.y, "x": cell.x, "y": cell.y, "layer": layer_name
 	})
-	AudioManager.play_sfx(&"sfx_build_place")
-	if GameState.sanctuary_placed_props.size() == 1 or randf() < 0.25:
-		EventBus.drone_expression_changed.emit("happy", 2.2)
-		EventBus.drone_bubble_requested.emit(BUILD_BUBBLES[randi() % BUILD_BUBBLES.size()], 2.8)
+	if _selected_id == &"crimson_flower":
+		AudioManager.play_sfx(&"sfx_unlock_major")
+		EventBus.drone_expression_changed.emit("happy", 3.2)
+		EventBus.drone_bubble_requested.emit(_pick_flower_bubble(), 3.2)
+	else:
+		AudioManager.play_sfx(&"sfx_build_place")
+		if GameState.sanctuary_placed_props.size() == 1 or randf() < 0.25:
+			EventBus.drone_expression_changed.emit("happy", 2.2)
+			EventBus.drone_bubble_requested.emit(BUILD_BUBBLES[randi() % BUILD_BUBBLES.size()], 2.8)
+
+
+func _pick_flower_bubble() -> String:
+	if FileAccess.file_exists(VALENTINE_TEXTS_PATH):
+		var file: FileAccess = FileAccess.open(VALENTINE_TEXTS_PATH, FileAccess.READ)
+		if file != null:
+			var json: JSON = JSON.new()
+			if json.parse(file.get_as_text()) == OK and json.data is Dictionary:
+				var arr: Variant = (json.data as Dictionary).get("flower_placed_bubbles", [])
+				if arr is Array and not (arr as Array).is_empty():
+					file.close()
+					return str((arr as Array)[randi() % (arr as Array).size()])
+			file.close()
+	return "¡Qué hermosa Flor Carmesí, mi amor!"
 
 
 func _try_remove(cell: Vector2i) -> void:
@@ -268,7 +292,32 @@ func _spawn_prop_node(cell: Vector2i, item_id: StringName) -> void:
 	sprite.position = pos
 
 	var container: Node = sprite
-	if is_solid:
+	if item_id == &"crimson_flower":
+		var flower_root: Node2D = Node2D.new()
+		flower_root.position = pos
+		var stem: Polygon2D = Polygon2D.new()
+		stem.color = Color(0.0, 0.898039, 1.0, 0.95)
+		stem.polygon = PackedVector2Array([Vector2(-1, 0), Vector2(1, 0), Vector2(1, 6), Vector2(-1, 6)])
+		flower_root.add_child(stem)
+		var petals: Polygon2D = Polygon2D.new()
+		petals.color = Color(1.0, 0.164706, 0.521569, 1.0)
+		petals.polygon = PackedVector2Array([Vector2(0, -6), Vector2(5, -2), Vector2(3, 2), Vector2(-3, 2), Vector2(-5, -2)])
+		flower_root.add_child(petals)
+		var core: Polygon2D = Polygon2D.new()
+		core.color = Color(0.960784, 0.721569, 0.180392, 1.0)
+		core.polygon = PackedVector2Array([Vector2(0, -3.5), Vector2(2, -1.5), Vector2(0, 0.5), Vector2(-2, -1.5)])
+		flower_root.add_child(core)
+		var sparks: CPUParticles2D = CPUParticles2D.new()
+		sparks.amount = 4
+		sparks.lifetime = 1.6
+		sparks.gravity = Vector2(0.0, -10.0)
+		sparks.emission_shape = CPUParticles2D.EMISSION_SHAPE_SPHERE
+		sparks.emission_sphere_radius = 4.0
+		sparks.color = Color(1.0, 0.35, 0.65, 0.75)
+		flower_root.add_child(sparks)
+		sprite.queue_free()
+		container = flower_root
+	elif is_solid:
 		var body: StaticBody2D = StaticBody2D.new()
 		body.position = pos
 		body.collision_layer = WORLD_WALLS_BIT

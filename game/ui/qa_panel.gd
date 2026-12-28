@@ -27,7 +27,11 @@ const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
 @onready var _btn_preview_dlg: Button = $Panel/VBox/ActionsGrid/PreviewDialogueButton
 @onready var _btn_play_cutscene: Button = $Panel/VBox/ActionsGrid/PlayCutsceneButton
 @onready var _btn_reset_prologue: Button = $Panel/VBox/ActionsGrid/ResetPrologueButton
+@onready var _btn_valentine_letter: Button = $Panel/VBox/ActionsGrid/ValentineLetterButton
+@onready var _btn_drone_bubble: Button = $Panel/VBox/ActionsGrid/DroneBubbleButton
 @onready var _flags_label: Label = $Panel/VBox/FlagsLabel
+
+const VALENTINE_TEXTS_PATH: String = "res://data/valentine/valentine_texts.json"
 
 const DRONE_EXPRS: Array[String] = ["normal", "happy", "alert", "glitch", "debug"]
 const DLG_SEQS: Array[String] = [
@@ -61,6 +65,8 @@ func _ready() -> void:
 	_btn_preview_dlg.pressed.connect(_on_preview_dialogue_pressed)
 	_btn_play_cutscene.pressed.connect(_on_play_cutscene_pressed)
 	_btn_reset_prologue.pressed.connect(_on_reset_prologue_pressed)
+	_btn_valentine_letter.pressed.connect(_on_valentine_letter_pressed)
+	_btn_drone_bubble.pressed.connect(_on_drone_bubble_pressed)
 	_btn_report.pressed.connect(_on_save_report_pressed)
 
 
@@ -248,6 +254,29 @@ func _on_reset_prologue_pressed() -> void:
 	GameState.is_qa_open = false
 	get_viewport().gui_release_focus()
 	SceneRouter.change_scene(SANCTUARY_SCENE)
+
+
+func _on_valentine_letter_pressed() -> void:
+	visible = false
+	GameState.is_qa_open = false
+	get_viewport().gui_release_focus()
+	EventBus.valentine_overlay_requested.emit("main_letter")
+
+
+func _on_drone_bubble_pressed() -> void:
+	var msg: String = "Feliz 14 de febrero, mi amor ^_^"
+	if FileAccess.file_exists(VALENTINE_TEXTS_PATH):
+		var file: FileAccess = FileAccess.open(VALENTINE_TEXTS_PATH, FileAccess.READ)
+		if file != null:
+			var json: JSON = JSON.new()
+			if json.parse(file.get_as_text()) == OK and json.data is Dictionary:
+				var arr: Variant = (json.data as Dictionary).get("drone_ambient_bubbles", [])
+				if arr is Array and not (arr as Array).is_empty():
+					msg = str((arr as Array)[randi() % (arr as Array).size()])
+			file.close()
+	EventBus.drone_expression_changed.emit("happy", 3.2)
+	EventBus.drone_bubble_requested.emit(msg, 3.4)
+	_status_label.text = "Burbuja: %s" % msg
 
 
 func _on_save_report_pressed() -> void:

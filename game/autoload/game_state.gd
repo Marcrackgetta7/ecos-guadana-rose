@@ -51,6 +51,7 @@ const DIFFICULTY_PROFILES: Dictionary = {
 var is_paused: bool = false
 var is_dialogue_open: bool = false
 var is_cutscene_open: bool = false
+var is_valentine_open: bool = false
 var is_qa_open: bool = false
 var is_on_title: bool = true
 var is_build_mode: bool = false
@@ -72,7 +73,8 @@ var story_flags: Dictionary = {
 	"boss_1_victory_seen": false,
 	"boss_1_defeated": false,
 	"valentine_letter_read": false,
-	"east_wing_chest_opened": false
+	"east_wing_chest_opened": false,
+	"crimson_flower_unlocked": false
 }
 var feature_flags: Dictionary = {}
 var last_telemetry_status: String = "pendiente"
@@ -97,6 +99,7 @@ func clear_transient_ui_state() -> void:
 	is_paused = false
 	is_dialogue_open = false
 	is_cutscene_open = false
+	is_valentine_open = false
 	is_qa_open = false
 	is_build_mode = false
 	EventBus.game_paused.emit(false)
@@ -110,7 +113,7 @@ func set_paused(paused: bool) -> void:
 
 
 func is_gameplay_blocked() -> bool:
-	return is_paused or is_dialogue_open or is_cutscene_open or is_qa_open or is_on_title
+	return is_paused or is_dialogue_open or is_cutscene_open or is_valentine_open or is_qa_open or is_on_title
 
 
 func set_difficulty(id: String) -> void:
@@ -182,6 +185,8 @@ func load_from_save_dict(save_data: Dictionary) -> void:
 	if bool(story_flags.get("portal_1_repaired", false)) or bool(story_flags.get("boss_1_defeated", false)):
 		story_flags["marce_kidnapped"] = true
 		story_flags["prologue_completed"] = true
+	if bool(story_flags.get("east_wing_chest_opened", false)) or bool(story_flags.get("boss_1_defeated", false)):
+		story_flags["crimson_flower_unlocked"] = true
 	sanctuary_placed_props.clear()
 	sanctuary_debris_cleared.clear()
 	var grid_data: Variant = save_data.get("sanctuary_grid", {})
@@ -241,6 +246,7 @@ func reset_session() -> void:
 	is_paused = false
 	is_dialogue_open = false
 	is_cutscene_open = false
+	is_valentine_open = false
 	is_qa_open = false
 	is_build_mode = false
 	current_scene_path = ""

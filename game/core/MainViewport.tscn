@@ -8,6 +8,7 @@
 [ext_resource type="PackedScene" path="res://ui/TitleScreen.tscn" id="6_title"]
 [ext_resource type="PackedScene" path="res://ui/PauseMenu.tscn" id="7_pause"]
 [ext_resource type="PackedScene" path="res://ui/ComicCutscenePlayer.tscn" id="8_cutscene"]
+[ext_resource type="PackedScene" path="res://ui/ValentineOverlay.tscn" id="10_valentine"]
 [ext_resource type="Script" path="res://ui/world_label_overlay.gd" id="9_wlabels"]
 
 [node name="MainViewport" type="Control"]
@@ -59,6 +60,8 @@ script = ExtResource("9_wlabels")
 [node name="DialogueBox" parent="HDInterfaceLayer" instance=ExtResource("3_dialogue")]
 
 [node name="ComicCutscenePlayer" parent="HDInterfaceLayer" instance=ExtResource("8_cutscene")]
+
+[node name="ValentineOverlay" parent="HDInterfaceLayer" instance=ExtResource("10_valentine")]
 
 [node name="QaPanel" parent="HDInterfaceLayer" instance=ExtResource("4_qa")]
 

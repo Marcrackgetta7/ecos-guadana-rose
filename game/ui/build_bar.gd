@@ -13,7 +13,14 @@ func _ready() -> void:
 	_populate_buttons()
 	EventBus.build_mode_changed.connect(_on_build_mode_changed)
 	EventBus.build_item_selected.connect(_on_item_selected)
+	EventBus.story_flag_changed.connect(_on_story_flag_changed)
 	_highlight(_selected_id)
+
+
+func _on_story_flag_changed(flag_key: String, _value: bool) -> void:
+	if flag_key == "crimson_flower_unlocked":
+		_populate_buttons()
+		_highlight(_selected_id)
 
 
 func _populate_buttons() -> void:
@@ -43,12 +50,19 @@ func _populate_buttons() -> void:
 		var label_text: String = str(entry.get("label", String(item_id)))
 		var cost: int = int(entry.get("cost", 5))
 		var is_solid: bool = bool(entry.get("solid", true))
-		var kind_tag: String = "Sól" if is_solid else "Sue"
+		var unlock_flag: String = str(entry.get("unlock_flag", ""))
+		var locked: bool = not unlock_flag.is_empty() and not bool(GameState.story_flags.get(unlock_flag, false))
 		var btn: Button = Button.new()
-		btn.custom_minimum_size = Vector2(142, 42)
-		btn.add_theme_font_size_override("font_size", 14)
-		btn.text = "[%d] %s %s (%d)" % [index, label_text, kind_tag, cost]
-		btn.tooltip_text = "%s (%s · %d frag)" % [label_text, "Sólido" if is_solid else "Suelo", cost]
+		btn.custom_minimum_size = Vector2(130, 42)
+		btn.add_theme_font_size_override("font_size", 13)
+		if locked:
+			btn.text = "[%d] %s · 14 Feb" % [index, label_text]
+			btn.disabled = true
+			btn.tooltip_text = "Desbloquea en el Cofre del Ala Este o la carta del 14 de febrero"
+		else:
+			var kind_tag: String = "Sól" if is_solid else "Sue"
+			btn.text = "[%d] %s %s (%d)" % [index, label_text, kind_tag, cost]
+			btn.tooltip_text = "%s (%s · %d frag)" % [label_text, "Sólido" if is_solid else "Suelo", cost]
 		btn.pressed.connect(_select_item.bind(item_id))
 		_buttons_row.add_child(btn)
 		_buttons[item_id] = btn

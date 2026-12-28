@@ -72,6 +72,16 @@
       "solid": true,
       "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
       "region": [160, 208, 16, 16]
+    },
+    {
+      "id": "crimson_flower",
+      "label": "Flor Carmesí",
+      "cost": 5,
+      "layer": "decor",
+      "solid": false,
+      "unlock_flag": "crimson_flower_unlocked",
+      "texture": "res://assets/tilesets/kenney_1bit_colored_packed.png",
+      "region": [256, 96, 16, 16]
     }
   ]
 }

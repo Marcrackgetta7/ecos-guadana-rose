@@ -39,7 +39,8 @@ func get_default_save() -> Dictionary:
 			"boss_1_victory_seen": false,
 			"boss_1_defeated": false,
 			"valentine_letter_read": false,
-			"east_wing_chest_opened": false
+			"east_wing_chest_opened": false,
+			"crimson_flower_unlocked": false
 		},
 		"sanctuary_grid": {
 			"debris_cleared": [],

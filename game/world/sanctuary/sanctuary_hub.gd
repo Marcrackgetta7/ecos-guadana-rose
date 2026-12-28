@@ -4,6 +4,7 @@ const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_colored
 const MARCE_IDLE_TEX: Texture2D = preload("res://assets/sprites/greybox/marce_blue/idle.png")
 const DRONE_SCENE: PackedScene = preload("res://entities/player/DroneEco.tscn")
 const INTERACT_SCRIPT: Script = preload("res://world/interactables/interactable_spot.gd")
+const VALENTINE_TEXTS_PATH: String = "res://data/valentine/valentine_texts.json"
 const LOCALIZATION_PATH: String = "res://data/localization/es_san.json"
 const RIFT_SCENE: String = "res://world/rifts/Rift01.tscn"
 const BOSS_SCENE: String = "res://world/bosses/BossArena01.tscn"
@@ -60,6 +61,9 @@ const DEBRIS_CELLS: Array[Vector2i] = [Vector2i(14, 6), Vector2i(15, 6), Vector2
 
 var _debris_nodes: Dictionary = {}
 var _drone: Node2D = null
+var _ambient_timer: float = 28.0
+var _last_bubble_idx: int = -1
+var _ambient_bubbles: Array[String] = []
 
 
 func _ready() -> void:
@@ -78,7 +82,40 @@ func _ready() -> void:
 	_place_player_and_camera()
 	EventBus.dialogue_finished.connect(_on_dialogue_finished)
 	EventBus.cutscene_finished.connect(_on_cutscene_finished)
+	_load_ambient_bubbles()
 	AudioManager.play_sanctuary_playlist()
+
+
+func _process(delta: float) -> void:
+	if not bool(GameState.story_flags.get("marce_kidnapped", false)):
+		return
+	if GameState.is_gameplay_blocked() or _ambient_bubbles.is_empty():
+		return
+	_ambient_timer -= delta
+	if _ambient_timer <= 0.0:
+		_ambient_timer = randf_range(24.0, 36.0)
+		var idx: int = randi() % _ambient_bubbles.size()
+		if _ambient_bubbles.size() > 1 and idx == _last_bubble_idx:
+			idx = (idx + 1) % _ambient_bubbles.size()
+		_last_bubble_idx = idx
+		EventBus.drone_expression_changed.emit("happy" if idx % 2 == 0 else "normal", 3.6)
+		EventBus.drone_bubble_requested.emit(_ambient_bubbles[idx], 3.6)
+
+
+func _load_ambient_bubbles() -> void:
+	_ambient_bubbles.clear()
+	if not FileAccess.file_exists(VALENTINE_TEXTS_PATH):
+		return
+	var file: FileAccess = FileAccess.open(VALENTINE_TEXTS_PATH, FileAccess.READ)
+	if file == null:
+		return
+	var json: JSON = JSON.new()
+	if json.parse(file.get_as_text()) == OK and json.data is Dictionary:
+		var raw: Variant = (json.data as Dictionary).get("drone_ambient_bubbles", [])
+		if raw is Array:
+			for entry: Variant in raw as Array:
+				_ambient_bubbles.append(str(entry))
+	file.close()
 
 
 func _exit_tree() -> void:
@@ -321,17 +358,17 @@ func _register_hd_labels() -> void:
 	ov.call("register_label", "hub_portal", _portal_root, "Grieta 01", Vector2(0.0, -20.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
 	ov.call("register_label", "hub_trophy", _boss_trophy, "Re-duelo Jefe 01", Vector2(0.0, -22.0), Color(1.0, 0.45, 0.72, 1.0), "tag")
 	var opened: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
-	ov.call("register_label", "hub_chest", get_node("EastWingChest"), "Abierto" if opened else "Tesoro", Vector2(0.0, -16.0), Color(0.960784, 0.721569, 0.180392, 1.0), "tag")
+	ov.call("register_label", "hub_chest", get_node("EastWingChest"), "Recuerdo 14 Feb" if opened else "Tesoro", Vector2(0.0, -16.0), Color(0.960784, 0.721569, 0.180392, 1.0), "tag")
 
 
 func _setup_east_chest() -> void:
 	var opened: bool = bool(GameState.story_flags.get("east_wing_chest_opened", false))
 	_chest_sprite.texture = _make_tile_atlas(CHEST_OPEN_TILE if opened else CHEST_CLOSED_TILE)
 	_chest_sprite.modulate = Color(0.85, 0.9, 1.0, 0.75) if opened else Color(1.0, 0.92, 0.55, 1.0)
-	_chest_label.text = "Abierto" if opened else "Tesoro"
+	_chest_label.text = "Recuerdo 14 Feb" if opened else "Tesoro"
 	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
 	if not overlays.is_empty():
-		overlays[0].call("update_label", "hub_chest", "Abierto" if opened else "Tesoro", true, Color(0.960784, 0.721569, 0.180392, 1.0))
+		overlays[0].call("update_label", "hub_chest", "Recuerdo 14 Feb" if opened else "Tesoro", true, Color(0.960784, 0.721569, 0.180392, 1.0))
 
 
 func _connect_interactables() -> void:
@@ -411,12 +448,8 @@ func _on_save_interacted(_interactor: Node2D) -> void:
 		EventBus.toast_requested.emit("Ejecutando sorpresa_14feb.exe... [ERROR FATAL: FISURA DETECTADA]", 2.2)
 		EventBus.cutscene_requested.emit("cutscene_01_tajo")
 		return
-	var ok: bool = SaveManager.save_game(GameState.build_save_dict())
 	AudioManager.play_sfx(&"sfx_ui_confirm")
-	if ok:
-		EventBus.toast_requested.emit("Partida guardada", 2.0)
-		EventBus.drone_expression_changed.emit("happy", 2.2)
-		EventBus.drone_bubble_requested.emit("¡Progreso a salvo, mi vida!", 2.6)
+	EventBus.valentine_overlay_requested.emit("terminal")
 
 
 func _on_rift_portal_interacted(_interactor: Node2D) -> void:
@@ -436,12 +469,16 @@ func _on_boss_trophy_interacted(_interactor: Node2D) -> void:
 
 func _on_east_chest_interacted(_interactor: Node2D) -> void:
 	if bool(GameState.story_flags.get("east_wing_chest_opened", false)):
-		EventBus.toast_requested.emit("Cofre vacío", 1.5)
+		AudioManager.play_sfx(&"sfx_ui_confirm")
+		EventBus.valentine_overlay_requested.emit("east_wing_note")
 		return
 	GameState.set_story_flag("east_wing_chest_opened", true)
+	GameState.set_story_flag("crimson_flower_unlocked", true)
 	GameState.player_state.add_fragments(40)
 	AudioManager.play_sfx(&"sfx_unlock_major")
 	FxHelper.spawn_burst(self, _chest_sprite.global_position, Color(0.961, 0.722, 0.180, 1.0), 18)
+	EventBus.drone_expression_changed.emit("happy", 3.4)
 	_setup_east_chest()
-	EventBus.toast_requested.emit("¡Tesoro del Ala Este descubierto!", 3.0)
+	EventBus.toast_requested.emit("¡Tesoro del Ala Este + Flor Carmesí desbloqueada!", 3.0)
 	SaveManager.save_game(GameState.build_save_dict())
+	EventBus.valentine_overlay_requested.emit("east_wing_note")
