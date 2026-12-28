@@ -21,12 +21,12 @@ collision_layer = 16
 collision_mask = 3
 script = ExtResource("1_boss")
 
-[node name="BodySprite" type="Sprite2D" parent="."]
+[node name="BodySprite" type="AnimatedSprite2D" parent="."]
 texture_filter = 1
-position = Vector2(0, -1)
-scale = Vector2(1.9, 1.9)
+position = Vector2(0, -12)
 
 [node name="ScythePivot" type="Node2D" parent="."]
+visible = false
 position = Vector2(4, -2)
 
 [node name="Shaft" type="Polygon2D" parent="ScythePivot"]

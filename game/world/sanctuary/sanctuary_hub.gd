@@ -1,8 +1,8 @@
 extends Node2D
 
 const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_colored_packed.png")
-const MARCE_IDLE_TEX: Texture2D = preload("res://assets/sprites/greybox/marce_blue/idle.png")
 const DRONE_SCENE: PackedScene = preload("res://entities/player/DroneEco.tscn")
+const SpriteFramesHelper = preload("res://core/sprite_frames_helper.gd")
 const INTERACT_SCRIPT: Script = preload("res://world/interactables/interactable_spot.gd")
 const VALENTINE_TEXTS_PATH: String = "res://data/valentine/valentine_texts.json"
 const LOCALIZATION_PATH: String = "res://data/localization/es_san.json"
@@ -80,6 +80,9 @@ func _ready() -> void:
 	_walls_layer.tile_set = tileset
 	_decor_layer.tile_set = tileset
 	_populate_hub()
+	FxHelper.apply_water_shimmer_shader(_gap_layer)
+	FxHelper.apply_glitch_rift_shader(_portal_core, Color(1.0, 0.164706, 0.521569, 1.0), 0.35, 0.16)
+	FxHelper.apply_glitch_rift_shader(_east_barrier_wall, Color(1.0, 0.164706, 0.521569, 1.0), 0.42, 0.22)
 	_setup_marce_sprite()
 	_setup_drone()
 	_setup_east_chest()
@@ -329,6 +332,7 @@ func _spawn_debris(debris_id: String, cell: Vector2i) -> void:
 	sprite.texture = _make_tile_atlas(DEBRIS_TILE)
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.modulate = Color(1.0, 0.164706, 0.521569, 1.0)
+	FxHelper.apply_glitch_rift_shader(sprite, Color(1.0, 0.164706, 0.521569, 1.0), 0.38, 0.18)
 	body.add_child(sprite)
 
 	var zone: Area2D = Area2D.new()
@@ -376,20 +380,9 @@ func _setup_marce_sprite() -> void:
 	_marce_zone.set_deferred("monitoring", not marce_gone)
 	_marce_zone.set_deferred("monitorable", not marce_gone)
 
-	var frames: SpriteFrames = SpriteFrames.new()
-	if frames.has_animation(&"default"):
-		frames.remove_animation(&"default")
-	frames.add_animation(&"idle_down")
-	frames.set_animation_loop(&"idle_down", true)
-	frames.set_animation_speed(&"idle_down", 3.5)
-	for col: int in range(2):
-		var atlas: AtlasTexture = AtlasTexture.new()
-		atlas.atlas = MARCE_IDLE_TEX
-		atlas.region = Rect2(col * 32, 0, 32, 32)
-		frames.add_frame(&"idle_down", atlas)
-	_marce_sprite.sprite_frames = frames
+	_marce_sprite.sprite_frames = SpriteFramesHelper.build_marce_frames()
 	_marce_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_marce_sprite.play(&"idle_down")
+	_marce_sprite.play(&"idle")
 
 
 func _register_hd_labels() -> void:

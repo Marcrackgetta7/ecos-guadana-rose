@@ -1,10 +1,8 @@
 extends CharacterBody2D
 
-const IDLE_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/idle.png")
-const WALK_SHEET: Texture2D = preload("res://assets/sprites/greybox/san_default/walk.png")
 const KI_BOLT_SCENE: PackedScene = preload("res://entities/projectiles/KiBolt.tscn")
+const SpriteFramesHelper = preload("res://core/sprite_frames_helper.gd")
 
-const FRAME_SIZE: Vector2i = Vector2i(32, 32)
 const MOVE_SPEED: float = 112.0
 const GROUND_ACCEL: float = 950.0
 const AIR_ACCEL: float = 650.0
@@ -20,6 +18,11 @@ const DASH_DURATION: float = 0.10
 const DASH_MAX_DISTANCE: float = 40.0
 const DASH_COOLDOWN: float = 0.45
 const DASH_KI_COST: float = 10.0
+const DASH_AFTERIMAGE_INTERVAL: float = 0.025
+const DASH_TINT_NORMAL: Color = Color(0.0, 0.898039, 1.0, 1.0)
+const DASH_TINT_OC_A: Color = Color(0.960784, 0.721569, 0.180392, 1.0)
+const DASH_TINT_OC_B: Color = Color(1.0, 0.164706, 0.521569, 1.0)
+const HURT_FLASH_COLOR: Color = Color(1.0, 0.301961, 0.427451, 1.0)
 const INPUT_BUFFER_TIME: float = 0.14
 const MELEE_DAMAGE: int = 25
 const MELEE_KI_GAIN: float = 10.0
@@ -48,12 +51,15 @@ var _drop_timer: float = 0.0
 var _is_dashing: bool = false
 var _air_dash_available: bool = true
 var _dash_timer: float = 0.0
+var _dash_afterimage_timer: float = 0.0
+var _dash_afterimage_index: int = 0
 var _dash_start_pos: Vector2 = Vector2.ZERO
 var _dash_cooldown: float = 0.0
 var _dash_buffer_timer: float = 0.0
 var _melee_buffer_timer: float = 0.0
 var _ki_buffer_timer: float = 0.0
 var _melee_timer: float = 0.0
+var _ki_anim_timer: float = 0.0
 var _melee_cooldown: float = 0.0
 var _hurtbox_grace_timer: float = 0.0
 var _melee_hit_ids: Dictionary = {}
@@ -64,15 +70,16 @@ var _interactables: Array[Area2D] = []
 func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
 	add_to_group("player")
-	_sprite.sprite_frames = _build_sprite_frames()
+	_sprite.sprite_frames = SpriteFramesHelper.build_san_frames()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	FxHelper.apply_hit_flash_shader(_sprite)
 	_melee_hitbox.area_entered.connect(_on_melee_area_entered)
 	_hurtbox.area_entered.connect(_on_hurtbox_area_entered)
 	_interaction_zone.area_entered.connect(_on_interaction_entered)
 	_interaction_zone.area_exited.connect(_on_interaction_exited)
 	_set_melee_active(false)
 	_interact_prompt.visible = false
-	_sprite.play(&"idle_right")
+	_sprite.play(&"idle")
 	call_deferred("_register_hd_prompt")
 
 
@@ -125,6 +132,7 @@ func take_hazard_damage(base_dmg: int, respawn_pos: Vector2) -> bool:
 	var profile: Dictionary = GameState.get_difficulty_profile()
 	var scaled_dmg: int = maxi(1, int(round(float(base_dmg) * float(profile.get("damage_taken_mult", 1.0)))))
 	GameState.player_state.apply_damage(scaled_dmg)
+	FxHelper.trigger_hit_flash(_sprite, HURT_FLASH_COLOR, 0.12)
 	EventBus.drone_expression_changed.emit("glitch", 0.55)
 	AudioManager.play_sfx(&"sfx_player_hurt")
 	EventBus.camera_shake_requested.emit(4.5, 0.20)
@@ -146,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	if GameState.is_gameplay_blocked():
 		velocity.x = 0.0
 		_set_hd_prompt_visible(false)
-		_sprite.play(&"idle_right")
+		_sprite.play(&"idle")
 		return
 
 	var closest: Area2D = _get_closest_interactable()
@@ -163,6 +171,10 @@ func _physics_process(delta: float) -> void:
 	var axis: float = Input.get_axis("move_left", "move_right")
 	if _is_dashing:
 		_dash_timer -= delta
+		_dash_afterimage_timer -= delta
+		if _dash_afterimage_timer <= 0.0:
+			_dash_afterimage_timer = DASH_AFTERIMAGE_INTERVAL
+			_emit_dash_afterimage()
 		velocity = Vector2(_facing_dir * DASH_SPEED, 0.0)
 		if _dash_timer <= 0.0 or global_position.distance_to(_dash_start_pos) >= DASH_MAX_DISTANCE:
 			_end_dash(axis)
@@ -209,6 +221,8 @@ func _tick_timers(delta: float) -> void:
 		_melee_timer -= delta
 		if _melee_timer <= 0.0:
 			_set_melee_active(false)
+	if _ki_anim_timer > 0.0:
+		_ki_anim_timer = maxf(0.0, _ki_anim_timer - delta)
 	if _drop_timer > 0.0:
 		_drop_timer -= delta
 		if _drop_timer <= 0.0:
@@ -240,12 +254,15 @@ func _start_dash() -> void:
 	_is_dashing = true
 	_dash_start_pos = global_position
 	_dash_timer = DASH_DURATION
+	_dash_afterimage_timer = DASH_AFTERIMAGE_INTERVAL
+	_dash_afterimage_index = 0
 	_dash_cooldown = DASH_COOLDOWN * (0.75 if has_oc else 1.0)
 	_hurtbox_grace_timer = 0.0
 	set_collision_mask_value(5, false)
 	_hurtbox.set_deferred("collision_layer", 0)
 	_hurtbox.set_deferred("collision_mask", 0)
 	AudioManager.play_sfx(&"sfx_dash_exec")
+	_emit_dash_afterimage()
 	FxHelper.spawn_burst(get_parent(), global_position, Color(0.96, 0.72, 0.18, 1.0) if has_oc else Color(0.0, 0.898, 1.0, 1.0), 14 if has_oc else 8)
 	EventBus.player_dashed.emit()
 	EventBus.dash_cooldown_started.emit(self, _dash_cooldown, has_oc)
@@ -291,6 +308,7 @@ func _fire_ki_bolt() -> void:
 	bolt.global_position = global_position + dir * 12.0
 	if bolt.has_method("setup"):
 		bolt.call("setup", dir)
+	_ki_anim_timer = 0.22
 	AudioManager.play_sfx(&"sfx_ki_shot")
 
 
@@ -332,6 +350,7 @@ func _on_hurtbox_area_entered(area: Area2D) -> void:
 	var profile: Dictionary = GameState.get_difficulty_profile()
 	var scaled_dmg: int = maxi(1, int(round(float(dmg) * float(profile.get("damage_taken_mult", 1.0)))))
 	GameState.player_state.apply_damage(scaled_dmg)
+	FxHelper.trigger_hit_flash(_sprite, HURT_FLASH_COLOR, 0.12)
 	EventBus.drone_expression_changed.emit("glitch", 0.55)
 	AudioManager.play_sfx(&"sfx_player_hurt")
 	EventBus.camera_shake_requested.emit(4.0, 0.18)
@@ -380,7 +399,17 @@ func _set_hurtbox_enabled(enabled: bool) -> void:
 
 func _update_visuals(axis: float) -> void:
 	_sprite.flip_h = _facing_dir < 0.0
-	var anim: StringName = &"walk_right" if (absf(axis) > 0.01 or _is_dashing) else &"idle_right"
+	var anim: StringName = &"idle"
+	if _is_dashing:
+		anim = &"dash"
+	elif _melee_timer > 0.0:
+		anim = &"melee"
+	elif _ki_anim_timer > 0.0:
+		anim = &"ki"
+	elif not is_on_floor():
+		anim = &"jump" if velocity.y < 0.0 else &"fall"
+	elif absf(axis) > 0.01:
+		anim = &"walk"
 	if _sprite.animation != anim:
 		_sprite.play(anim)
 	if _is_dashing:
@@ -391,21 +420,10 @@ func _update_visuals(axis: float) -> void:
 		_sprite.modulate = Color.WHITE
 
 
-func _build_sprite_frames() -> SpriteFrames:
-	var frames: SpriteFrames = SpriteFrames.new()
-	if frames.has_animation(&"default"):
-		frames.remove_animation(&"default")
-	_add_row(frames, &"idle_right", IDLE_SHEET, 1, 2, 4.0)
-	_add_row(frames, &"walk_right", WALK_SHEET, 1, 4, 8.0)
-	return frames
-
-
-func _add_row(frames: SpriteFrames, anim_name: StringName, sheet: Texture2D, row: int, cols: int, fps: float) -> void:
-	frames.add_animation(anim_name)
-	frames.set_animation_loop(anim_name, true)
-	frames.set_animation_speed(anim_name, fps)
-	for col: int in range(cols):
-		var atlas: AtlasTexture = AtlasTexture.new()
-		atlas.atlas = sheet
-		atlas.region = Rect2(col * FRAME_SIZE.x, row * FRAME_SIZE.y, FRAME_SIZE.x, FRAME_SIZE.y)
-		frames.add_frame(anim_name, atlas)
+func _emit_dash_afterimage() -> void:
+	var has_oc: bool = GameState.player_state.has_dash_overclock
+	var tint: Color = DASH_TINT_NORMAL
+	if has_oc:
+		tint = DASH_TINT_OC_A if (_dash_afterimage_index % 2 == 0) else DASH_TINT_OC_B
+	_dash_afterimage_index += 1
+	FxHelper.spawn_dash_afterimage(_sprite, tint, 0.22)

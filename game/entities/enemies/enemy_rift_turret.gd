@@ -46,6 +46,7 @@ func _ready() -> void:
 	else:
 		_apply_difficulty()
 		_hp = max_hp
+		FxHelper.apply_hit_flash_shader(_sprite)
 	EventBus.difficulty_changed.connect(_on_difficulty_changed)
 
 
@@ -60,6 +61,7 @@ func configure_as_elite() -> void:
 	_base_tint = Color(1.0, 0.164706, 0.521569, 1.0)
 	if _sprite != null:
 		_sprite.modulate = _base_tint
+		FxHelper.apply_ki_aura_shader(_sprite, Color(1.0, 0.164706, 0.521569, 1.0), 1.0, 4.5)
 
 
 func _apply_difficulty() -> void:
@@ -136,7 +138,7 @@ func take_damage(amount: int, _hit_dir: Vector2) -> void:
 		return
 	_hp = maxi(0, _hp - amount)
 	_flash_timer = 0.10
-	_sprite.modulate = Color(2.5, 2.5, 2.5, 1.0)
+	FxHelper.trigger_hit_flash(_sprite)
 	AudioManager.play_sfx(&"sfx_hit_enemy")
 	FxHelper.spawn_burst(get_parent(), global_position, Color(0.902, 0.224, 0.337, 1.0), 8)
 	EventBus.camera_shake_requested.emit(2.0, 0.10)

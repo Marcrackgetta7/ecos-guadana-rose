@@ -44,6 +44,8 @@ func _ready() -> void:
 	_solid_layer.tile_set = tileset
 	_oneway_layer.tile_set = tileset
 	_build_anchor_background()
+	FxHelper.apply_glitch_rift_shader(_outer_beam, Color(1.0, 0.164706, 0.521569, 1.0), 0.30, 0.16)
+	FxHelper.apply_glitch_rift_shader(_core_beam, Color(1.0, 0.164706, 0.521569, 1.0), 0.42, 0.18)
 	_populate_arena()
 	_setup_camera_portal_and_retry()
 	_spawn_drone()
@@ -201,6 +203,8 @@ func _setup_camera_portal_and_retry() -> void:
 
 func _on_boss_defeated(boss_name: String) -> void:
 	_anchor_active = false
+	_outer_beam.material = null
+	_core_beam.material = null
 	_outer_beam.color = Color(0.25, 0.22, 0.3, 0.08)
 	_core_beam.color = Color(0.35, 0.32, 0.4, 0.12)
 	_send_telemetry(true, boss_name)

@@ -60,6 +60,7 @@ func _ready() -> void:
 	_sprite.sprite_frames = _build_sprite_frames()
 	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite.modulate = _base_modulate
+	FxHelper.apply_hit_flash_shader(_sprite)
 	_sprite.animation_finished.connect(_on_animation_finished)
 	_update_rays()
 	_sprite.play(&"walk_right")
@@ -75,6 +76,7 @@ func configure_as_elite() -> void:
 	_base_modulate = Color(1.0, 0.164706, 0.521569, 1.0)
 	if _sprite != null:
 		_sprite.modulate = _base_modulate
+		FxHelper.apply_ki_aura_shader(_sprite, Color(1.0, 0.164706, 0.521569, 1.0), 1.0, 4.5)
 
 
 func _apply_difficulty_profile() -> void:
@@ -166,7 +168,7 @@ func take_damage(amount: int, hit_dir: Vector2) -> void:
 		return
 	_state = EnemySideState.HURT
 	_hurt_timer = _hurt_duration
-	_sprite.modulate = Color(2.2, 2.2, 2.2, 1.0)
+	FxHelper.trigger_hit_flash(_sprite)
 	_sprite.play(&"hurt_right")
 
 

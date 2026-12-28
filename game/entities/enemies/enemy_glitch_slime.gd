@@ -58,6 +58,7 @@ func _ready() -> void:
 	else:
 		_apply_difficulty()
 		_hp = max_hp
+		FxHelper.apply_hit_flash_shader(_sprite)
 	EventBus.difficulty_changed.connect(_on_difficulty_changed)
 	_hitbox.area_entered.connect(_on_hitbox_area_entered)
 	_update_rays()
@@ -74,6 +75,7 @@ func configure_as_elite() -> void:
 	_base_tint = Color(1.0, 0.164706, 0.521569, 1.0)
 	if _sprite != null:
 		_sprite.modulate = _base_tint
+		FxHelper.apply_ki_aura_shader(_sprite, Color(1.0, 0.164706, 0.521569, 1.0), 1.0, 4.5)
 
 
 func _apply_difficulty() -> void:
@@ -161,7 +163,7 @@ func take_damage(amount: int, hit_dir: Vector2) -> void:
 		return
 	_state = State.HURT
 	_timer = HURT_DURATION * _knockback_mult
-	_sprite.modulate = Color(2.4, 2.4, 2.4, 1.0)
+	FxHelper.trigger_hit_flash(_sprite)
 
 
 func get_contact_damage() -> int:

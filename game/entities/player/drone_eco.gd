@@ -1,6 +1,7 @@
 extends Node2D
 
 const EXPRESSIONS: Array[String] = ["normal", "happy", "alert", "glitch", "debug"]
+const SpriteFramesHelper = preload("res://core/sprite_frames_helper.gd")
 
 @export var follow_offset: Vector2 = Vector2(-18.0, -16.0)
 @export var follow_speed: float = 6.5
@@ -9,10 +10,7 @@ var target: Node2D = null
 var resting_mode: bool = false
 
 @onready var _chassis: Node2D = $ChassisRoot
-@onready var _halo: Polygon2D = $ChassisRoot/Halo
-@onready var _thruster: Polygon2D = $ChassisRoot/Thruster
-@onready var _visor: Sprite2D = $ChassisRoot/VisorSprite
-@onready var _heart: Polygon2D = $ChassisRoot/HappyHeart
+@onready var _sprite: AnimatedSprite2D = $ChassisRoot/AnimatedSprite2D
 @onready var _bubble_panel: PanelContainer = $BubblePanel
 
 var _expression: String = "normal"
@@ -20,16 +18,14 @@ var _default_expression: String = "normal"
 var _expr_timer: float = 0.0
 var _bubble_timer: float = 0.0
 var _bob_t: float = 0.0
-var _blink_timer: float = 2.6
 var _was_qa_open: bool = false
 var _manual_qa_override: bool = false
-var _textures: Dictionary = {}
 
 
 func _ready() -> void:
 	_bubble_panel.visible = false
-	_visor.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_build_visor_textures()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.sprite_frames = SpriteFramesHelper.build_drone_frames()
 	EventBus.drone_expression_changed.connect(_on_expression_requested)
 	EventBus.drone_bubble_requested.connect(_on_bubble_requested)
 	_apply_expression_visuals("normal")
@@ -100,7 +96,7 @@ func _process(delta: float) -> void:
 				_apply_expression_visuals(_expression)
 
 	var active_expr: String = "debug" if (GameState.is_qa_open and not _manual_qa_override) else _expression
-	_animate_expression(active_expr, delta)
+	_animate_expression(active_expr)
 
 	if _bubble_timer > 0.0:
 		_bubble_timer -= delta
@@ -110,38 +106,17 @@ func _process(delta: float) -> void:
 				overlays[0].call("update_label", "drone_bubble", "", false, Color.WHITE)
 
 
-func _animate_expression(active_expr: String, delta: float) -> void:
+func _animate_expression(active_expr: String) -> void:
 	_chassis.position = Vector2(0.0, sin(_bob_t * 3.8) * 2.0)
 	_chassis.rotation = 0.0
-	_thruster.visible = true
-	_thruster.scale.y = 0.8 + absf(sin(_bob_t * 18.0)) * 0.45
-	_heart.visible = active_expr == "happy"
-
 	match active_expr:
 		"happy":
 			_chassis.position.y = -absf(sin(_bob_t * 6.5)) * 3.5
-			_heart.position.y = -13.0 + sin(_bob_t * 5.0) * 1.5
 		"alert":
 			_chassis.rotation = sin(_bob_t * 16.0) * 0.08
-			var flash_red: bool = int(_bob_t * 10.0) % 2 == 0
-			_halo.color = Color(1.0, 0.165, 0.294, 1.0) if flash_red else Color(0.75, 0.1, 0.22, 1.0)
-			_thruster.color = _halo.color
 		"glitch":
 			_chassis.position.x = sin(_bob_t * 72.0) * 1.8
 			_chassis.position.y = cos(_bob_t * 55.0) * 1.2
-			var frame_idx: int = int(_bob_t * 12.0) % 2
-			_visor.texture = _textures["glitch_a" if frame_idx == 0 else "glitch_b"] as Texture2D
-			_thruster.visible = int(_bob_t * 16.0) % 3 != 0
-		"debug":
-			var show_cursor: bool = int(_bob_t / 0.35) % 2 == 0
-			_visor.texture = _textures["debug_on" if show_cursor else "debug_off"] as Texture2D
-		_:
-			_blink_timer -= delta
-			if _blink_timer <= 0.0:
-				_visor.texture = _textures["normal_blink"] as Texture2D
-				if _blink_timer <= -0.12:
-					_blink_timer = 2.8
-					_visor.texture = _textures["normal"] as Texture2D
 
 
 func _on_expression_requested(expr: String, duration: float) -> void:
@@ -162,142 +137,6 @@ func _on_bubble_requested(text: String, duration: float) -> void:
 
 
 func _apply_expression_visuals(expr: String) -> void:
-	_heart.visible = expr == "happy"
-	match expr:
-		"happy":
-			_visor.texture = _textures["happy"] as Texture2D
-			_halo.color = Color(0.960784, 0.721569, 0.180392, 1.0)
-			_thruster.color = Color(0.960784, 0.721569, 0.180392, 0.95)
-		"alert":
-			_visor.texture = _textures["alert"] as Texture2D
-			_halo.color = Color(1.0, 0.165, 0.294, 1.0)
-			_thruster.color = Color(1.0, 0.165, 0.294, 0.95)
-		"glitch":
-			_visor.texture = _textures["glitch_a"] as Texture2D
-			_halo.color = Color(1.0, 0.164706, 0.521569, 1.0)
-			_thruster.color = Color(1.0, 0.164706, 0.521569, 0.95)
-		"debug":
-			_visor.texture = _textures["debug_on"] as Texture2D
-			_halo.color = Color(0.133333, 0.772549, 0.368627, 1.0)
-			_thruster.color = Color(0.290196, 0.870588, 0.501961, 0.95)
-		_:
-			_visor.texture = _textures["normal"] as Texture2D
-			_halo.color = Color(0.960784, 0.721569, 0.180392, 0.95)
-			_thruster.color = Color(0.0, 0.898039, 1.0, 0.9)
-
-
-func _build_visor_textures() -> void:
-	_textures["normal"] = _make_pixel_tex(Color("0A1624"), {
-		"C": Color("00E5FF")
-	}, [
-		"............",
-		"............",
-		".CCC....CCC.",
-		".CCC....CCC.",
-		".CCC....CCC.",
-		".CCC....CCC.",
-		"............",
-		"............"
-	])
-	_textures["normal_blink"] = _make_pixel_tex(Color("0A1624"), {
-		"C": Color("00E5FF")
-	}, [
-		"............",
-		"............",
-		"............",
-		".CCC....CCC.",
-		"............",
-		"............",
-		"............",
-		"............"
-	])
-	_textures["happy"] = _make_pixel_tex(Color("1F1424"), {
-		"Y": Color("FFE066"),
-		"R": Color("FF2A85")
-	}, [
-		"............",
-		"..Y......Y..",
-		".YYY....YYY.",
-		"Y...Y..Y...Y",
-		"............",
-		"RR........RR",
-		"............",
-		"............"
-	])
-	_textures["alert"] = _make_pixel_tex(Color("2A0810"), {
-		"W": Color("FFFFFF"),
-		"R": Color("FF2A4B")
-	}, [
-		"....RWWWR...",
-		"....RWWWR...",
-		"....RWWWR...",
-		"....RWWWR...",
-		".....RWR....",
-		"............",
-		"....RWWWR...",
-		"....RWWWR..."
-	])
-	_textures["glitch_a"] = _make_pixel_tex(Color("140818"), {
-		"R": Color("FF2A85"),
-		"C": Color("00E5FF"),
-		"W": Color("FFFFFF")
-	}, [
-		"RRRRR..CC...",
-		"..WWWWWW..RR",
-		"CC..RRRRRRRR",
-		"RRR...CCC...",
-		"....WWWWWWW.",
-		"CCCC..RRRR..",
-		"..RR..WWWW..",
-		"RRRR....CCCC"
-	])
-	_textures["glitch_b"] = _make_pixel_tex(Color("140818"), {
-		"R": Color("FF2A85"),
-		"C": Color("00E5FF"),
-		"W": Color("FFFFFF")
-	}, [
-		"..CCCC..RRR.",
-		"RRRR....CCCC",
-		"..WWWWWWW...",
-		"CCC..RRRRR..",
-		"RR..CC...WW.",
-		"WWWW....RRRR",
-		"CCCC.RR..CC.",
-		"..RR..WWWW.."
-	])
-	_textures["debug_on"] = _make_pixel_tex(Color("071F10"), {
-		"G": Color("4ADE80")
-	}, [
-		"............",
-		".G..........",
-		"..G.........",
-		"...G........",
-		"..G.........",
-		".G...GGGGGG.",
-		"............",
-		"............"
-	])
-	_textures["debug_off"] = _make_pixel_tex(Color("071F10"), {
-		"G": Color("4ADE80")
-	}, [
-		"............",
-		".G..........",
-		"..G.........",
-		"...G........",
-		"..G.........",
-		".G..........",
-		"............",
-		"............"
-	])
-
-
-func _make_pixel_tex(bg: Color, palette: Dictionary, rows: Array[String]) -> ImageTexture:
-	var img: Image = Image.create(12, 8, false, Image.FORMAT_RGBA8)
-	img.fill(bg)
-	for y: int in range(mini(8, rows.size())):
-		var row: String = rows[y]
-		for x: int in range(mini(12, row.length())):
-			var ch: String = row[x]
-			if palette.has(ch):
-				img.set_pixel(x, y, palette[ch] as Color)
-	return ImageTexture.create_from_image(img)
+	var anim_name: StringName = StringName(expr if EXPRESSIONS.has(expr) else "normal")
+	if _sprite.animation != anim_name or not _sprite.is_playing():
+		_sprite.play(anim_name)

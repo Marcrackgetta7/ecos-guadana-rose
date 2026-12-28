@@ -5,15 +5,15 @@
     {
       "storyboard_tag": "taller_paz",
       "theme_color": "#00E5FF",
-      "image_path": "res://assets/cutscenes/ch1/ch1_p01.webp",
+      "image_path": "res://assets/comics/ch1_p01.webp",
       "speaker": "Sistema",
       "text": "[sorpresa_14feb.exe] Abriendo detalle especial... ERROR FATAL: Brecha temporal no autorizada sobre el Santuario."
     },
     {
       "storyboard_tag": "tajo_rose",
       "theme_color": "#FF2A85",
-      "video_path": "res://assets/cutscenes/ch1/ch1_p02.ogv",
-      "image_path": "res://assets/cutscenes/ch1/ch1_p02.webp",
+      "video_path": "res://assets/comics/ch1_p02.ogv",
+      "image_path": "res://assets/comics/ch1_p02.webp",
       "fx": ["rose_slash", "shake"],
       "speaker": "San",
       "text": "¡¿Qué fue eso?! ¡Algo acaba de rasgar el cielo del Santuario con un brillo rosa carmesí!"
@@ -21,15 +21,15 @@
     {
       "storyboard_tag": "black_descenso",
       "theme_color": "#FF2A85",
-      "video_path": "res://assets/cutscenes/ch1/ch1_p03.ogv",
-      "image_path": "res://assets/cutscenes/ch1/ch1_p03.webp",
+      "video_path": "res://assets/comics/ch1_p03.ogv",
+      "image_path": "res://assets/comics/ch1_p03.webp",
       "speaker": "Black",
       "text": "Qué arrogancia mortal... Dos humanos usando código y chatarra para fabricar un refugio fuera del tiempo."
     },
     {
       "storyboard_tag": "marce_escudo",
       "theme_color": "#38BDF8",
-      "image_path": "res://assets/cutscenes/ch1/ch1_p04.webp",
+      "image_path": "res://assets/comics/ch1_p04.webp",
       "fx": ["flash_rose"],
       "speaker": "Marce",
       "text": "¡San, atrás! ¡Mi amor, no te muevas! ¡Activando el escudo físico del hardware central!"
@@ -37,7 +37,7 @@
     {
       "storyboard_tag": "grieta_succion",
       "theme_color": "#FF2A85",
-      "image_path": "res://assets/cutscenes/ch1/ch1_p05.webp",
+      "image_path": "res://assets/comics/ch1_p05.webp",
       "fx": ["flash_rose", "shake"],
       "speaker": "San",
       "text": "¡MARCE! ¡El Núcleo se está rompiendo! ¡La grieta te está jalando!"
@@ -45,15 +45,15 @@
     {
       "storyboard_tag": "dron_respaldo",
       "theme_color": "#F5B82E",
-      "video_path": "res://assets/cutscenes/ch1/ch1_p06.ogv",
-      "image_path": "res://assets/cutscenes/ch1/ch1_p06.webp",
+      "video_path": "res://assets/comics/ch1_p06.ogv",
+      "image_path": "res://assets/comics/ch1_p06.webp",
       "speaker": "Marce",
       "text": "¡Acabo de subir mi respaldo a {drone_name}! ¡No dejes caer el Santuario, mi novia hermosa... voy a volver contigo!"
     },
     {
       "storyboard_tag": "taller_ruinas",
       "theme_color": "#F5B82E",
-      "image_path": "res://assets/cutscenes/ch1/ch1_p07.webp",
+      "image_path": "res://assets/comics/ch1_p07.webp",
       "fx": ["flash_white"],
       "speaker": "{drone_name}",
       "text": "... [BOOT_OK] Silencio en el taller. Solo queda un destello dorado en mi visor."

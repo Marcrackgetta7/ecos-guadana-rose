@@ -1,7 +1,7 @@
 extends CharacterBody2D
 
-const KENNEY_TEX: Texture2D = preload("res://assets/tilesets/kenney_1bit_colored_packed.png")
 const ROSE_WAVE_SCENE: PackedScene = preload("res://entities/projectiles/RoseWave.tscn")
+const SpriteFramesHelper = preload("res://core/sprite_frames_helper.gd")
 const NEEDLE_SCENE: PackedScene = preload("res://entities/projectiles/CrimsonNeedle.tscn")
 
 enum BossState {
@@ -20,9 +20,9 @@ enum BossState {
 }
 
 const BOSS_NAME: String = "El Centinela del Tajo"
-const BASE_TINT: Color = Color(0.82, 0.16, 0.42, 1.0)
-const PHASE2_TINT: Color = Color(1.0, 0.164706, 0.521569, 1.0)
-const TELEGRAPH_TINT: Color = Color(2.4, 0.65, 1.25, 1.0)
+const BASE_TINT: Color = Color(1.0, 1.0, 1.0, 1.0)
+const PHASE2_TINT: Color = Color(1.12, 0.88, 0.98, 1.0)
+const TELEGRAPH_TINT: Color = Color(1.35, 0.82, 1.05, 1.0)
 const GRAVITY: float = 680.0
 const ARENA_CENTER_X: float = 240.0
 const FLOOR_Y: float = 216.0
@@ -34,7 +34,7 @@ const HIGH_CAMP_THRESHOLD: float = 1.6
 @export var contact_damage: int = 16
 @export var slash_damage: int = 20
 
-@onready var _body_sprite: Sprite2D = $BodySprite
+@onready var _body_sprite: AnimatedSprite2D = $BodySprite
 @onready var _scythe_pivot: Node2D = $ScythePivot
 @onready var _aura: CPUParticles2D = $AuraParticles
 @onready var _body_shape: CollisionShape2D = $CollisionShape2D
@@ -72,11 +72,11 @@ func _ready() -> void:
 	motion_mode = CharacterBody2D.MOTION_MODE_GROUNDED
 	set_collision_mask_value(1, true)
 	set_collision_mask_value(2, true)
-	var atlas: AtlasTexture = AtlasTexture.new()
-	atlas.atlas = KENNEY_TEX
-	atlas.region = Rect2(30 * 16, 0, 16, 16)
-	_body_sprite.texture = atlas
+	_body_sprite.sprite_frames = SpriteFramesHelper.build_boss_01_frames()
+	_body_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_body_sprite.modulate = BASE_TINT
+	_body_sprite.play(&"idle")
+	FxHelper.apply_ki_aura_shader(_body_sprite, Color(0.901961, 0.223529, 0.337255, 1.0), 1.0, 3.5)
 
 	_base_max_hp = max_hp
 	_apply_difficulty_profile()
@@ -126,6 +126,7 @@ func _physics_process(delta: float) -> void:
 	_state_timer -= delta
 	_body_sprite.flip_h = _facing_dir < 0.0
 	_scythe_pivot.scale.x = _facing_dir
+	_sync_boss_animation()
 
 	match _state:
 		BossState.INTRO:
@@ -183,7 +184,7 @@ func take_damage(amount: int, _hit_dir: Vector2) -> void:
 		return
 	_hp = maxi(0, _hp - amount)
 	_flash_timer = 0.10
-	_body_sprite.modulate = Color(2.6, 2.6, 2.6, 1.0)
+	FxHelper.trigger_hit_flash(_body_sprite)
 	AudioManager.play_sfx(&"sfx_hit_enemy")
 	FxHelper.spawn_burst(get_parent(), global_position, Color(1.0, 0.165, 0.522, 1.0), 8)
 	EventBus.camera_shake_requested.emit(2.0, 0.09)
@@ -216,6 +217,11 @@ func _start_phase_transition() -> void:
 	_hurtbox_shape.set_deferred("disabled", true)
 	global_position = Vector2(ARENA_CENTER_X, FLOOR_Y)
 	_body_sprite.modulate = Color(2.5, 0.5, 1.0, 1.0)
+	var aura_mat: ShaderMaterial = _body_sprite.material as ShaderMaterial
+	if aura_mat != null:
+		aura_mat.set_shader_parameter(&"outline_color", PHASE2_TINT)
+		aura_mat.set_shader_parameter(&"outline_width", 1.5)
+		aura_mat.set_shader_parameter(&"pulse_speed", 7.0)
 	_aura.amount = 28
 	_aura.color = Color(1.0, 0.22, 0.6, 0.9)
 	AudioManager.play_sfx(&"sfx_rose_slash")
@@ -572,6 +578,25 @@ func _face_player() -> void:
 func _find_player() -> Node2D:
 	var players: Array[Node] = get_tree().get_nodes_in_group("player")
 	return (players[0] as Node2D) if not players.is_empty() else null
+
+
+func _sync_boss_animation() -> void:
+	var target_anim: StringName = &"idle"
+	match _state:
+		BossState.GROUND_SLASH:
+			target_anim = &"telegraph" if _attack_step == 0 else &"slash"
+		BossState.PLATFORM_LEAP_SLASH:
+			target_anim = &"telegraph" if _attack_step == 0 else (&"leap" if _attack_step == 1 else &"slash")
+		BossState.LEAP_SLAM:
+			target_anim = &"telegraph" if _attack_step == 0 else (&"leap" if not _did_strike else &"slash")
+		BossState.ROSE_WAVE, BossState.AIMED_ROSE_WAVE, BossState.DOUBLE_CROSS_WAVE:
+			target_anim = &"telegraph" if _attack_step == 0 else &"slash"
+		BossState.CRIMSON_NEEDLES, BossState.ANTI_CAMP_NEEDLES, BossState.PHASE_TRANSITION:
+			target_anim = &"telegraph"
+		_:
+			target_anim = &"idle"
+	if _body_sprite.animation != target_anim:
+		_body_sprite.play(target_anim)
 
 
 func _current_tint() -> Color:

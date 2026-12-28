@@ -385,6 +385,7 @@ func _build_ambush_barrier() -> void:
 	glow.position = Vector2(-5.0, -65.0)
 	glow.size = Vector2(10.0, 130.0)
 	glow.color = Color(1.0, 0.164706, 0.521569, 0.72)
+	FxHelper.apply_glitch_rift_shader(glow, Color(1.0, 0.164706, 0.521569, 1.0), 0.42, 0.22)
 	_ambush_barrier.add_child(glow)
 
 
@@ -418,6 +419,8 @@ func _setup_camera_and_interactables() -> void:
 	_chest_zone.connect("interacted", _on_chest_interacted)
 	_boss_portal_zone.connect("interacted", _on_boss_portal_interacted)
 	_return_portal_zone.connect("interacted", _on_return_portal_interacted)
+	_apply_portal_glitch(_boss_portal, Color(1.0, 0.164706, 0.521569, 1.0))
+	_apply_portal_glitch(_return_portal, Color(0.0, 0.898039, 1.0, 1.0))
 	var overlays: Array[Node] = get_tree().get_nodes_in_group("world_label_overlay")
 	if not overlays.is_empty():
 		var ov: Node = overlays[0]
@@ -462,6 +465,14 @@ func _send_telemetry(victory: bool) -> void:
 		"victory": victory,
 		"boss_name": ""
 	})
+
+
+func _apply_portal_glitch(portal_root: Node2D, tint: Color) -> void:
+	if portal_root == null:
+		return
+	for child: Node in portal_root.get_children():
+		if child is Polygon2D or child is ColorRect or child is Sprite2D:
+			FxHelper.apply_glitch_rift_shader(child as CanvasItem, tint, 0.35, 0.16)
 
 
 func _make_atlas(sheet: Texture2D, region: Rect2) -> AtlasTexture:
