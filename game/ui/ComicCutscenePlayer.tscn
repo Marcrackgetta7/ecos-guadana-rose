@@ -84,6 +84,7 @@ layout_mode = 2
 mouse_filter = 2
 
 [node name="VideoPlayer" type="VideoStreamPlayer" parent="PanelAnchor/PanelFrame/MediaRoot"]
+process_mode = 3
 visible = false
 layout_mode = 1
 anchors_preset = 15
@@ -92,7 +93,9 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
+volume_db = -80.0
 expand = true
+loop = true
 
 [node name="ImageRect" type="TextureRect" parent="PanelAnchor/PanelFrame/MediaRoot"]
 visible = false

@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Convierte clips .mp4 de Flow a Ogg Theora (.ogv) mudo nativo para Godot 4.5
-y extrae automaticamente el primer frame como .webp de fallback.
+"""Convierte clips .mp4 de Flow a Ogg Theora (.ogv) yuv420p mudo nativo para Godot 4.5.
+Opcionalmente extrae el primer frame como .webp de fallback (--extract-fallback).
 """
 
 from __future__ import annotations
 
 import argparse
 import io
+import os
 import shutil
 import subprocess
 import sys
@@ -19,12 +20,22 @@ DEFAULT_COMICS_DIR = REPO_ROOT / "game" / "assets" / "comics"
 
 
 def check_ffmpeg() -> str | None:
-    return shutil.which("ffmpeg")
+    found = shutil.which("ffmpeg")
+    if found:
+        return found
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    if local_app:
+        winget_dir = Path(local_app) / "Microsoft" / "WinGet" / "Packages"
+        if winget_dir.is_dir():
+            for exe in winget_dir.rglob("ffmpeg.exe"):
+                if exe.is_file():
+                    return str(exe)
+    return None
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Convierte clips .mp4 (Flow) a .ogv nativo Godot 4.5 + .webp fallback."
+        description="Convierte clips .mp4 (Flow) a .ogv (Theora yuv420p) nativo Godot 4.5."
     )
     parser.add_argument(
         "--input",
@@ -43,6 +54,18 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         help="Nombre base de salida sin extension (por defecto: mismo nombre del .mp4).",
+    )
+    parser.add_argument(
+        "--extract-fallback",
+        action="store_true",
+        default=False,
+        help="Extrae el primer frame como .webp de fallback (no sobrescribe si ya existe).",
+    )
+    parser.add_argument(
+        "--force-fallback",
+        action="store_true",
+        default=False,
+        help="Sobrescribe el .webp de fallback aunque ya exista.",
     )
     parser.add_argument(
         "--quality-webp",
@@ -76,6 +99,11 @@ def main() -> int:
     ogv_path = output_dir / f"{stem}.ogv"
     webp_path = output_dir / f"{stem}.webp"
 
+    vf_chain = (
+        "scale=1280:720:force_original_aspect_ratio=decrease,"
+        "pad=ceil(iw/16)*16:ceil(ih/16)*16:(ow-iw)/2:(oh-ih)/2,"
+        "fps=24,setsar=1"
+    )
     ogv_cmd = [
         ffmpeg_bin,
         "-y",
@@ -86,8 +114,10 @@ def main() -> int:
         "libtheora",
         "-q:v",
         "7",
+        "-pix_fmt",
+        "yuv420p",
         "-vf",
-        "scale=1280:720:force_original_aspect_ratio=decrease,fps=24",
+        vf_chain,
         str(ogv_path),
     ]
     res_ogv = subprocess.run(ogv_cmd, capture_output=True, text=True)
@@ -96,35 +126,39 @@ def main() -> int:
         print(res_ogv.stderr.strip())
         return res_ogv.returncode
 
-    frame_cmd = [
-        ffmpeg_bin,
-        "-y",
-        "-i",
-        str(input_path),
-        "-frames:v",
-        "1",
-        "-vf",
-        "scale=1280:720:force_original_aspect_ratio=decrease",
-        "-f",
-        "image2pipe",
-        "-vcodec",
-        "png",
-        "-",
-    ]
-    res_frame = subprocess.run(frame_cmd, capture_output=True)
-    if res_frame.returncode != 0 or not res_frame.stdout:
-        print(f"[ERROR] No se pudo extraer el primer frame de {input_path.name}.")
-        return 1
-
-    with Image.open(io.BytesIO(res_frame.stdout)) as im:
-        im.convert("RGB").save(
-            webp_path, format="WEBP", quality=args.quality_webp, method=6
-        )
-
     ogv_kb = max(1, round(ogv_path.stat().st_size / 1024))
-    webp_kb = max(1, round(webp_path.stat().st_size / 1024))
-    print(f"[OK] Video OGV: {ogv_path} ({ogv_kb} KB)")
-    print(f"[OK] Fallback WebP: {webp_path} ({webp_kb} KB)")
+    print(f"[OK] Video OGV (Theora yuv420p): {ogv_path} ({ogv_kb} KB)")
+
+    should_extract = args.force_fallback or (args.extract_fallback and not webp_path.exists())
+    if should_extract:
+        frame_cmd = [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            str(input_path),
+            "-frames:v",
+            "1",
+            "-vf",
+            "scale=1280:720:force_original_aspect_ratio=decrease",
+            "-f",
+            "image2pipe",
+            "-vcodec",
+            "png",
+            "-",
+        ]
+        res_frame = subprocess.run(frame_cmd, capture_output=True)
+        if res_frame.returncode != 0 or not res_frame.stdout:
+            print(f"[ERROR] No se pudo extraer el primer frame de {input_path.name}.")
+            return 1
+        with Image.open(io.BytesIO(res_frame.stdout)) as im:
+            im.convert("RGB").save(
+                webp_path, format="WEBP", quality=args.quality_webp, method=6
+            )
+        webp_kb = max(1, round(webp_path.stat().st_size / 1024))
+        print(f"[OK] Fallback WebP: {webp_path} ({webp_kb} KB)")
+    elif webp_path.exists():
+        print(f"[INFO] Fallback WebP existente conservado: {webp_path}")
+
     return 0
 
 

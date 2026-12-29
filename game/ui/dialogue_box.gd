@@ -150,7 +150,7 @@ func _show_current_line() -> void:
 	_last_portrait_key = current_portrait_key
 
 	if not resolved_portrait_path.is_empty():
-		var loaded_tex: Texture2D = ResourceLoader.load(resolved_portrait_path) as Texture2D
+		var loaded_tex: Texture2D = _load_portrait_texture(resolved_portrait_path)
 		if loaded_tex != null:
 			_portrait_tex.texture = loaded_tex
 			_portrait_tex.visible = true
@@ -242,20 +242,40 @@ func _normalize_speaker_key(raw_speaker: String) -> String:
 			return cleaned.to_lower().replace(" ", "_")
 
 
+func _portrait_exists(res_path: String) -> bool:
+	if ResourceLoader.exists(res_path):
+		return true
+	var abs_path: String = ProjectSettings.globalize_path(res_path)
+	return FileAccess.file_exists(abs_path)
+
+
+func _load_portrait_texture(res_path: String) -> Texture2D:
+	if ResourceLoader.exists(res_path):
+		var loaded: Texture2D = ResourceLoader.load(res_path) as Texture2D
+		if loaded != null:
+			return loaded
+	var abs_path: String = ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_path):
+		var img: Image = Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
 func _resolve_portrait_path(line: Dictionary, raw_speaker: String, expr: String) -> String:
 	var explicit_path: String = str(line.get("portrait_path", "")).strip_edges()
-	if not explicit_path.is_empty() and ResourceLoader.exists(explicit_path):
+	if not explicit_path.is_empty() and _portrait_exists(explicit_path):
 		return explicit_path
 
 	var speaker_key: String = _normalize_speaker_key(raw_speaker)
 	var expr_key: String = expr.strip_edges().to_lower()
 	if not expr_key.is_empty():
 		var expr_path: String = "%s%s_%s.webp" % [PORTRAITS_DIR, speaker_key, expr_key]
-		if ResourceLoader.exists(expr_path):
+		if _portrait_exists(expr_path):
 			return expr_path
 
 	var normal_path: String = "%s%s_normal.webp" % [PORTRAITS_DIR, speaker_key]
-	if ResourceLoader.exists(normal_path):
+	if _portrait_exists(normal_path):
 		return normal_path
 
 	return ""

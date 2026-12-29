@@ -126,23 +126,55 @@ func _show_panel() -> void:
 	var theme_col: Color = Color.from_string(theme_hex, Color(1.0, 0.164706, 0.521569, 1.0))
 	_frame_style.border_color = theme_col
 
-	var video_path: String = str(data.get("video_path", ""))
-	var image_path: String = str(data.get("image_path", ""))
-	if not video_path.is_empty() and ResourceLoader.exists(video_path):
-		var stream: VideoStream = ResourceLoader.load(video_path) as VideoStream
+	var video_path: String = str(data.get("video_path", "")).strip_edges()
+	var image_path: String = str(data.get("image_path", "")).strip_edges()
+	var loaded_media: bool = false
+	var mode_label: String = "storyboard"
+	var chosen_path: String = ""
+	var is_playing_flag: bool = false
+
+	var has_video: bool = not video_path.is_empty() and (ResourceLoader.exists(video_path) or FileAccess.file_exists(video_path))
+	if has_video:
+		var stream: VideoStream = null
+		if ResourceLoader.exists(video_path):
+			stream = ResourceLoader.load(video_path) as VideoStream
+		if stream == null:
+			var theora: VideoStreamTheora = VideoStreamTheora.new()
+			theora.file = video_path
+			stream = theora
 		if stream != null:
+			_image.visible = false
+			_storyboard_root.visible = false
+			_video.process_mode = Node.PROCESS_MODE_ALWAYS
+			_video.expand = true
+			_video.loop = bool(data.get("loop", true))
+			_video.volume_db = -80.0
+			_video.stop()
 			_video.stream = stream
-			_video.loop = bool(data.get("loop", false))
 			_video.visible = true
 			_video.play()
-		else:
-			_show_storyboard(data, theme_col)
-	elif not image_path.is_empty() and ResourceLoader.exists(image_path):
-		_image.texture = ResourceLoader.load(image_path) as Texture2D
-		_image.visible = true
-		_play_motion_comic(data)
-	else:
+			is_playing_flag = _video.is_playing()
+			loaded_media = true
+			mode_label = "video"
+			chosen_path = video_path
+
+	if not loaded_media and not image_path.is_empty():
+		var tex: Texture2D = _load_texture_safe(image_path)
+		if tex != null:
+			_video.stop()
+			_video.visible = false
+			_storyboard_root.visible = false
+			_image.texture = tex
+			_image.visible = true
+			_play_motion_comic(data)
+			loaded_media = true
+			mode_label = "image"
+			chosen_path = image_path
+
+	if not loaded_media:
 		_show_storyboard(data, theme_col)
+
+	print("[CUTSCENE] panel=%d mode=%s path=%s playing=%s" % [_panel_idx + 1, mode_label, chosen_path, str(is_playing_flag)])
 
 	var bgm_key: String = str(data.get("bgm", ""))
 	if not bgm_key.is_empty():
@@ -189,14 +221,44 @@ func _show_storyboard(data: Dictionary, theme_col: Color) -> void:
 
 
 func _play_motion_comic(data: Dictionary) -> void:
-	var zoom_from: float = float(data.get("zoom_from", 1.0))
-	var zoom_to: float = float(data.get("zoom_to", 1.06))
-	_image.scale = Vector2(zoom_from, zoom_from)
+	_image.scale = Vector2.ONE
+	_image.position = Vector2.ZERO
 	_image.modulate.a = 0.0
+	call_deferred("_start_motion_comic_tween", data)
+
+
+func _start_motion_comic_tween(data: Dictionary) -> void:
+	if not _is_open or not _image.visible:
+		return
+	var zoom_from: float = float(data.get("zoom_from", 1.0))
+	var zoom_to: float = float(data.get("zoom_to", 1.08))
+	var pan_x: float = 16.0 if (_panel_idx % 2 == 0) else -16.0
+	var pan_y: float = -8.0 if (_panel_idx % 3 == 0) else 8.0
+	_image.pivot_offset = _image.size * 0.5
+	_image.scale = Vector2(zoom_from, zoom_from)
+	_image.position = Vector2(-pan_x * 0.5, -pan_y * 0.5)
+	if _active_tween != null and _active_tween.is_valid():
+		_active_tween.kill()
 	_active_tween = create_tween()
 	_active_tween.set_parallel(true)
+	_active_tween.set_ease(Tween.EASE_IN_OUT)
+	_active_tween.set_trans(Tween.TRANS_SINE)
 	_active_tween.tween_property(_image, "modulate:a", 1.0, 0.35)
-	_active_tween.tween_property(_image, "scale", Vector2(zoom_to, zoom_to), 3.6)
+	_active_tween.tween_property(_image, "scale", Vector2(zoom_to, zoom_to), 5.0)
+	_active_tween.tween_property(_image, "position", Vector2(pan_x * 0.5, pan_y * 0.5), 5.0)
+
+
+func _load_texture_safe(res_path: String) -> Texture2D:
+	if ResourceLoader.exists(res_path):
+		var loaded: Texture2D = ResourceLoader.load(res_path) as Texture2D
+		if loaded != null:
+			return loaded
+	var abs_path: String = ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_path):
+		var img: Image = Image.load_from_file(abs_path)
+		if img != null and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
 
 
 func _play_fx(fx_list: Array) -> void:
@@ -261,8 +323,11 @@ func _stop_active_media() -> void:
 	if _active_tween != null and _active_tween.is_valid():
 		_active_tween.kill()
 	_video.stop()
+	_video.stream = null
 	_video.visible = false
 	_image.visible = false
+	_image.scale = Vector2.ONE
+	_image.position = Vector2.ZERO
 	_storyboard_root.visible = false
 	_slash_fx.visible = false
 	_slash_core.visible = false
