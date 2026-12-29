@@ -13,12 +13,15 @@ from PIL import Image, ImageOps
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PORTRAITS_DIR = REPO_ROOT / "game" / "assets" / "portraits"
 DEFAULT_COMICS_DIR = REPO_ROOT / "game" / "assets" / "comics"
+DEFAULT_UI_DIR = REPO_ROOT / "game" / "assets" / "ui"
 SUPPORTED_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
 
 
 def mode_config(mode: str) -> Tuple[Tuple[int, int], Path]:
     if mode == "portrait":
         return (512, 512), DEFAULT_PORTRAITS_DIR
+    if mode == "cover":
+        return (1920, 1080), DEFAULT_UI_DIR
     return (1600, 900), DEFAULT_COMICS_DIR
 
 
@@ -64,8 +67,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--mode",
         required=True,
-        choices=("portrait", "panel"),
-        help="portrait -> 512x512 en game/assets/portraits/ | panel -> 1600x900 en game/assets/comics/",
+        choices=("portrait", "panel", "cover"),
+        help="portrait -> 512x512 portraits/ | panel -> 1600x900 comics/ | cover -> 1920x1080 ui/",
     )
     parser.add_argument(
         "--input",

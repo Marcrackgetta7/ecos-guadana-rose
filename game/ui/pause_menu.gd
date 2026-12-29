@@ -17,6 +17,7 @@ func _ready() -> void:
 	visible = false
 	for btn: Button in [_resume_btn, _save_btn, _title_btn, _quit_btn, _drone_confirm_btn]:
 		btn.mouse_entered.connect(_on_button_hover)
+		btn.focus_entered.connect(_on_button_hover)
 	_resume_btn.pressed.connect(_on_resume_pressed)
 	_save_btn.pressed.connect(_on_save_pressed)
 	_title_btn.pressed.connect(_on_title_pressed)

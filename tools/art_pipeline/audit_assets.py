@@ -21,6 +21,7 @@ CUTSCENE_JSON = GAME_ROOT / "data" / "cutscenes" / "cutscene_01_tajo.json"
 
 PORTRAITS_DIR = GAME_ROOT / "assets" / "portraits"
 COMICS_DIR = GAME_ROOT / "assets" / "comics"
+UI_DIR = GAME_ROOT / "assets" / "ui"
 SPRITES_FINAL_DIR = GAME_ROOT / "assets" / "sprites" / "final"
 
 EXPECTED_SPRITE_DIRS = ("san", "marce", "drone", "boss_01")
@@ -124,6 +125,13 @@ def audit_sprites() -> Tuple[List[Tuple[str, bool, str]], int, int]:
     return rows, ok_count, len(rows)
 
 
+def audit_ui_cover() -> Tuple[List[Tuple[str, bool, str]], int, int]:
+    filename = "title_keyart.webp"
+    target = UI_DIR / filename
+    exists = target.is_file()
+    return [(filename, exists, f"game/assets/ui/{filename}")], (1 if exists else 0), 1
+
+
 def print_section(title: str, rows: List[Tuple[str, bool, str]], ok_count: int, total: int) -> None:
     print(f"\n=== {title} ({ok_count}/{total} OK) ===")
     print(f"{'ESTADO':<12} {'ASSET':<28} DETALLE")
@@ -139,13 +147,15 @@ def main() -> int:
     portraits, p_ok, p_total = audit_portraits()
     comics, c_ok, c_total = audit_comics()
     sprites, s_ok, s_total = audit_sprites()
+    ui_rows, u_ok, u_total = audit_ui_cover()
 
     print_section("Retratos HD (act1_dialogues.json)", portraits, p_ok, p_total)
     print_section("Vinetas y Clips Comic (cutscene_01_tajo.json)", comics, c_ok, c_total)
     print_section("Sprites Finales", sprites, s_ok, s_total)
+    print_section("UI / Portada", ui_rows, u_ok, u_total)
 
-    total_ok = p_ok + c_ok + s_ok
-    total_all = p_total + c_total + s_total
+    total_ok = p_ok + c_ok + s_ok + u_ok
+    total_all = p_total + c_total + s_total + u_total
     print(f"\nRESUMEN GLOBAL: {total_ok}/{total_all} [OK] | {total_all - total_ok} [PENDIENTE]")
     return 0
 

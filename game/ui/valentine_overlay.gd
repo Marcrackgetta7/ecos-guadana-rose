@@ -25,13 +25,25 @@ var _return_to_terminal: bool = false
 func _ready() -> void:
 	visible = false
 	_load_texts()
+	for btn: Button in [_save_btn, _main_exe_btn, _east_note_btn, _close_terminal_btn, _close_letter_btn]:
+		btn.mouse_entered.connect(_on_button_hover)
+		btn.focus_entered.connect(_on_button_hover)
 	_save_btn.pressed.connect(_on_save_pressed)
 	_main_exe_btn.pressed.connect(_on_main_exe_pressed)
 	_east_note_btn.pressed.connect(_on_east_note_pressed)
-	_close_terminal_btn.pressed.connect(_close)
+	_close_terminal_btn.pressed.connect(_close_with_sfx)
 	_close_letter_btn.pressed.connect(_on_letter_close_pressed)
 	EventBus.valentine_overlay_requested.connect(_on_requested)
 	EventBus.close_overlays_requested.connect(_on_close_all)
+
+
+func _on_button_hover() -> void:
+	AudioManager.play_sfx(&"sfx_ui_hover")
+
+
+func _close_with_sfx() -> void:
+	AudioManager.play_sfx(&"sfx_ui_confirm")
+	_close()
 
 
 func _load_texts() -> void:

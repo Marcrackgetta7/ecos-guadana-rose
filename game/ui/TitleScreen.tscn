@@ -1,22 +1,106 @@
-[gd_scene load_steps=3 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://ui/title_screen.gd" id="1_title"]
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
-bg_color = Color(0.06, 0.06, 0.1, 0.94)
-border_width_left = 2
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock"]
+bg_color = Color(0.0431373, 0.0431373, 0.0705882, 0.84)
+border_width_left = 1
 border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.901961, 0.223529, 0.337255, 1)
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.164706, 0.180392, 0.270588, 1)
 corner_radius_top_left = 10
 corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
-content_margin_left = 48.0
-content_margin_top = 38.0
-content_margin_right = 48.0
-content_margin_bottom = 38.0
+content_margin_left = 20.0
+content_margin_top = 12.0
+content_margin_right = 20.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_normal"]
+bg_color = Color(0.0705882, 0.0705882, 0.117647, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.164706, 0.180392, 0.270588, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_hover"]
+bg_color = Color(0.105882, 0.0862745, 0.172549, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.164706, 0.521569, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_focus"]
+bg_color = Color(0.0588235, 0.12549, 0.172549, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0.898039, 1, 1)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_btn_disabled"]
+bg_color = Color(0.055, 0.055, 0.085, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.14, 0.15, 0.22, 0.5)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_right = 7
+corner_radius_bottom_left = 7
+content_margin_left = 24.0
+content_margin_top = 10.0
+content_margin_right = 24.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_modal"]
+bg_color = Color(0.0705882, 0.0705882, 0.117647, 0.97)
+border_width_left = 2
+border_width_top = 3
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0, 0.898039, 1, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 36.0
+content_margin_top = 28.0
+content_margin_right = 36.0
+content_margin_bottom = 28.0
+
+[sub_resource type="Gradient" id="Gradient_sparks"]
+offsets = PackedFloat32Array(0, 0.5, 1)
+colors = PackedColorArray(0, 0.898039, 1, 0.78, 1, 0.164706, 0.521569, 0.72, 0.960784, 0.721569, 0.180392, 0)
 
 [node name="TitleScreen" type="Control"]
 layout_mode = 3
@@ -27,78 +111,278 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_title")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="FallbackBg" type="ColorRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 color = Color(0.0431373, 0.0431373, 0.0705882, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="BgClip" type="Control" parent="."]
+clip_contents = true
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
-[node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(620, 0)
-layout_mode = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+[node name="KeyArt" type="TextureRect" parent="BgClip"]
+texture_filter = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 6
 
-[node name="VBox" type="VBoxContainer" parent="Center/Panel"]
-layout_mode = 2
-theme_override_constants/separation = 16
+[node name="TopVignette" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+anchor_bottom = 0.24
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
 
-[node name="TitleLabel" type="Label" parent="Center/Panel/VBox"]
+[node name="BottomVignette" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 0.76
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+expand_mode = 1
+
+[node name="AmbientSparks" type="CPUParticles2D" parent="."]
+position = Vector2(960, 540)
+amount = 22
+lifetime = 4.2
+emission_shape = 3
+emission_rect_extents = Vector2(940, 520)
+gravity = Vector2(0, -14)
+initial_velocity_min = 8.0
+initial_velocity_max = 26.0
+scale_amount_min = 2.0
+scale_amount_max = 4.5
+color_ramp = SubResource("Gradient_sparks")
+
+[node name="HeaderBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_top = 34.0
+offset_bottom = 172.0
+grow_horizontal = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TitleLabel" type="Label" parent="HeaderBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.901961, 0.223529, 0.337255, 1)
-theme_override_font_sizes/font_size = 44
-text = "Ecos de la Guadaña Rosé"
+theme_override_colors/font_color = Color(0.985, 0.96, 0.98, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_colors/font_shadow_color = Color(1, 0.164706, 0.521569, 0.65)
+theme_override_constants/outline_size = 8
+theme_override_constants/shadow_offset_x = 0
+theme_override_constants/shadow_offset_y = 4
+theme_override_font_sizes/font_size = 58
+text = "ECOS DE LA GUADAÑA ROSÉ"
 horizontal_alignment = 1
 
-[node name="SubtitleLabel" type="Label" parent="Center/Panel/VBox"]
+[node name="SubtitleLabel" type="Label" parent="HeaderBox"]
 layout_mode = 2
-theme_override_colors/font_color = Color(0, 0.898039, 1, 0.9)
-theme_override_font_sizes/font_size = 20
-text = "Fase 1 · Tecno-Ki Vertical Slice"
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 1)
+theme_override_colors/font_outline_color = Color(0.0431373, 0.0431373, 0.0705882, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
+text = "SANTUARIO DEL 14 · 02 · 2027"
 horizontal_alignment = 1
 
-[node name="ContinueButton" type="Button" parent="Center/Panel/VBox"]
-custom_minimum_size = Vector2(0, 50)
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Continuar"
+[node name="DockAnchor" type="CenterContainer" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -126.0
+offset_bottom = -38.0
+grow_horizontal = 2
+grow_vertical = 0
+mouse_filter = 2
 
-[node name="NewGameButton" type="Button" parent="Center/Panel/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="MenuDock" type="PanelContainer" parent="DockAnchor"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Nueva Partida"
+theme_override_styles/panel = SubResource("StyleBoxFlat_dock")
 
-[node name="OptionsButton" type="Button" parent="Center/Panel/VBox"]
-custom_minimum_size = Vector2(0, 46)
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-text = "Opciones"
-
-[node name="OptionsPanel" type="VBoxContainer" parent="Center/Panel/VBox"]
-visible = false
+[node name="DockVBox" type="VBoxContainer" parent="DockAnchor/MenuDock"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="MasterRow" type="HBoxContainer" parent="Center/Panel/VBox/OptionsPanel"]
+[node name="AccentBar" type="HBoxContainer" parent="DockAnchor/MenuDock/DockVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+
+[node name="RoseSeg" type="ColorRect" parent="DockAnchor/MenuDock/DockVBox/AccentBar"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(1, 0.164706, 0.521569, 0.9)
+
+[node name="CyanSeg" type="ColorRect" parent="DockAnchor/MenuDock/DockVBox/AccentBar"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+color = Color(0, 0.898039, 1, 0.9)
+
+[node name="ButtonsRow" type="HBoxContainer" parent="DockAnchor/MenuDock/DockVBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="ContinueButton" type="Button" parent="DockAnchor/MenuDock/DockVBox/ButtonsRow"]
+custom_minimum_size = Vector2(210, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_colors/font_focus_color = Color(0, 0.898039, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.94, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_btn_disabled")
+text = "Continuar"
+
+[node name="NewGameButton" type="Button" parent="DockAnchor/MenuDock/DockVBox/ButtonsRow"]
+custom_minimum_size = Vector2(210, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_colors/font_focus_color = Color(0, 0.898039, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.94, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Nueva Partida"
+
+[node name="OptionsButton" type="Button" parent="DockAnchor/MenuDock/DockVBox/ButtonsRow"]
+custom_minimum_size = Vector2(180, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_colors/font_focus_color = Color(0, 0.898039, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.94, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Opciones"
+
+[node name="QuitButton" type="Button" parent="DockAnchor/MenuDock/DockVBox/ButtonsRow"]
+custom_minimum_size = Vector2(150, 50)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_colors/font_focus_color = Color(0, 0.898039, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.94, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Salir"
+
+[node name="VersionLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 28.0
+offset_top = -34.0
+offset_right = 380.0
+offset_bottom = -10.0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.75, 0.8, 0.9, 0.78)
+theme_override_font_sizes/font_size = 15
+text = "v0.3 · Fase 3 Arte Completo"
+
+[node name="SaveInfoLabel" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -520.0
+offset_top = -34.0
+offset_right = -28.0
+offset_bottom = -10.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.960784, 0.721569, 0.180392, 0.86)
+theme_override_font_sizes/font_size = 15
+text = ""
+horizontal_alignment = 2
+
+[node name="OptionsModal" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Veil" type="ColorRect" parent="OptionsModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.0431373, 0.0431373, 0.0705882, 0.78)
+
+[node name="Center" type="CenterContainer" parent="OptionsModal"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Card" type="PanelContainer" parent="OptionsModal/Center"]
+custom_minimum_size = Vector2(560, 0)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_modal")
+
+[node name="VBox" type="VBoxContainer" parent="OptionsModal/Center/Card"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="ModalTitle" type="Label" parent="OptionsModal/Center/Card/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0, 0.898039, 1, 1)
+theme_override_font_sizes/font_size = 26
+text = "OPCIONES"
+horizontal_alignment = 1
+
+[node name="MasterRow" type="HBoxContainer" parent="OptionsModal/Center/Card/VBox"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Center/Panel/VBox/OptionsPanel/MasterRow"]
-custom_minimum_size = Vector2(100, 0)
+[node name="Label" type="Label" parent="OptionsModal/Center/Card/VBox/MasterRow"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 text = "Master"
 
-[node name="MasterSlider" type="HSlider" parent="Center/Panel/VBox/OptionsPanel/MasterRow"]
+[node name="MasterSlider" type="HSlider" parent="OptionsModal/Center/Card/VBox/MasterRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -106,15 +390,15 @@ max_value = 1.0
 step = 0.05
 value = 1.0
 
-[node name="MusicRow" type="HBoxContainer" parent="Center/Panel/VBox/OptionsPanel"]
+[node name="MusicRow" type="HBoxContainer" parent="OptionsModal/Center/Card/VBox"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Center/Panel/VBox/OptionsPanel/MusicRow"]
-custom_minimum_size = Vector2(100, 0)
+[node name="Label" type="Label" parent="OptionsModal/Center/Card/VBox/MusicRow"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 text = "Música"
 
-[node name="MusicSlider" type="HSlider" parent="Center/Panel/VBox/OptionsPanel/MusicRow"]
+[node name="MusicSlider" type="HSlider" parent="OptionsModal/Center/Card/VBox/MusicRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -122,15 +406,15 @@ max_value = 1.0
 step = 0.05
 value = 0.5
 
-[node name="SfxRow" type="HBoxContainer" parent="Center/Panel/VBox/OptionsPanel"]
+[node name="SfxRow" type="HBoxContainer" parent="OptionsModal/Center/Card/VBox"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Center/Panel/VBox/OptionsPanel/SfxRow"]
-custom_minimum_size = Vector2(100, 0)
+[node name="Label" type="Label" parent="OptionsModal/Center/Card/VBox/SfxRow"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 text = "SFX"
 
-[node name="SfxSlider" type="HSlider" parent="Center/Panel/VBox/OptionsPanel/SfxRow"]
+[node name="SfxSlider" type="HSlider" parent="OptionsModal/Center/Card/VBox/SfxRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 4
@@ -138,63 +422,48 @@ max_value = 1.0
 step = 0.05
 value = 0.7
 
-[node name="DifficultyRow" type="HBoxContainer" parent="Center/Panel/VBox/OptionsPanel"]
+[node name="DifficultyRow" type="HBoxContainer" parent="OptionsModal/Center/Card/VBox"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Center/Panel/VBox/OptionsPanel/DifficultyRow"]
-custom_minimum_size = Vector2(100, 0)
+[node name="Label" type="Label" parent="OptionsModal/Center/Card/VBox/DifficultyRow"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 text = "Dificultad"
 
-[node name="DifficultyOption" type="OptionButton" parent="Center/Panel/VBox/OptionsPanel/DifficultyRow"]
+[node name="DifficultyOption" type="OptionButton" parent="OptionsModal/Center/Card/VBox/DifficultyRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="DifficultyDesc" type="Label" parent="Center/Panel/VBox/OptionsPanel"]
+[node name="DifficultyDesc" type="Label" parent="OptionsModal/Center/Card/VBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.75, 0.85, 0.96, 0.88)
 theme_override_font_sizes/font_size = 14
 text = ""
 autowrap_mode = 2
 
-[node name="DroneRow" type="HBoxContainer" parent="Center/Panel/VBox/OptionsPanel"]
+[node name="DroneRow" type="HBoxContainer" parent="OptionsModal/Center/Card/VBox"]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Center/Panel/VBox/OptionsPanel/DroneRow"]
-custom_minimum_size = Vector2(100, 0)
+[node name="Label" type="Label" parent="OptionsModal/Center/Card/VBox/DroneRow"]
+custom_minimum_size = Vector2(110, 0)
 layout_mode = 2
 text = "Dron"
 
-[node name="DroneNameInput" type="LineEdit" parent="Center/Panel/VBox/OptionsPanel/DroneRow"]
+[node name="DroneNameInput" type="LineEdit" parent="OptionsModal/Center/Card/VBox/DroneRow"]
 layout_mode = 2
 size_flags_horizontal = 3
 max_length = 18
 placeholder_text = "Mini-Marce"
 
-[node name="DroneConfirmButton" type="Button" parent="Center/Panel/VBox/OptionsPanel/DroneRow"]
+[node name="DroneConfirmButton" type="Button" parent="OptionsModal/Center/Card/VBox/DroneRow"]
 layout_mode = 2
 text = "OK"
 
-[node name="QuitButton" type="Button" parent="Center/Panel/VBox"]
-custom_minimum_size = Vector2(0, 50)
+[node name="CloseOptionsButton" type="Button" parent="OptionsModal/Center/Card/VBox"]
+custom_minimum_size = Vector2(0, 44)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
-text = "Salir"
-
-[node name="VersionLabel" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -120.0
-offset_top = -42.0
-offset_right = -24.0
-offset_bottom = -16.0
-grow_horizontal = 0
-grow_vertical = 0
-theme_override_colors/font_color = Color(0.65, 0.7, 0.82, 0.75)
 theme_override_font_sizes/font_size = 18
-text = "v0.1.0"
-horizontal_alignment = 2
+theme_override_styles/normal = SubResource("StyleBoxFlat_btn_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_btn_hover")
+theme_override_styles/focus = SubResource("StyleBoxFlat_btn_focus")
+text = "Cerrar"

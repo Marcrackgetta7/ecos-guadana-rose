@@ -102,9 +102,11 @@ func play_sfx(sfx_id: StringName, pitch_jitter: float = 0.05) -> void:
 	player.play()
 
 
-func play_bgm(track_id: StringName, fade_sec: float = 0.6) -> void:
+func play_bgm(track_id: StringName, fade_sec: float = 0.45, target_db_offset: float = 0.0) -> void:
 	_sanctuary_mode = false
+	var target_db: float = DEFAULT_MUSIC_DB + target_db_offset
 	if _current_bgm_id == track_id and _bgm_players[_active_bgm_index].playing:
+		_fade_active_bgm_to(target_db, fade_sec)
 		return
 
 	if not _bgm_paths.has(track_id):
@@ -118,10 +120,10 @@ func play_bgm(track_id: StringName, fade_sec: float = 0.6) -> void:
 		return
 
 	_set_ogg_loop(stream, true)
-	_crossfade_to(stream, track_id, fade_sec)
+	_crossfade_to(stream, track_id, fade_sec, target_db)
 
 
-func play_sanctuary_playlist(fade_sec: float = 0.8) -> void:
+func play_sanctuary_playlist(fade_sec: float = 0.45, target_db_offset: float = 0.0) -> void:
 	if _sanctuary_paths.is_empty():
 		push_warning("[AudioManager] Playlist de santuario vacia")
 		return
@@ -136,7 +138,7 @@ func play_sanctuary_playlist(fade_sec: float = 0.8) -> void:
 	_last_sanctuary_path = next_path
 	_set_ogg_loop(stream, false)
 	var track_id: StringName = StringName(next_path.get_file().get_basename())
-	_crossfade_to(stream, track_id, fade_sec)
+	_crossfade_to(stream, track_id, fade_sec, DEFAULT_MUSIC_DB + target_db_offset)
 
 
 func stop_bgm(fade_sec: float = 0.5) -> void:
@@ -271,7 +273,19 @@ func _pick_next_sanctuary_path() -> String:
 	return candidates[randi() % candidates.size()]
 
 
-func _crossfade_to(stream: AudioStream, track_id: StringName, fade_sec: float) -> void:
+func _fade_active_bgm_to(target_db: float, fade_sec: float) -> void:
+	var active_player: AudioStreamPlayer = _bgm_players[_active_bgm_index]
+	if is_equal_approx(active_player.volume_db, target_db):
+		return
+	_kill_bgm_tween()
+	if fade_sec <= 0.0:
+		active_player.volume_db = target_db
+		return
+	_bgm_tween = create_tween()
+	_bgm_tween.tween_property(active_player, "volume_db", target_db, fade_sec)
+
+
+func _crossfade_to(stream: AudioStream, track_id: StringName, fade_sec: float, target_db: float = DEFAULT_MUSIC_DB) -> void:
 	_kill_bgm_tween()
 	var outgoing: AudioStreamPlayer = _bgm_players[_active_bgm_index]
 	_active_bgm_index = 1 - _active_bgm_index
@@ -279,7 +293,7 @@ func _crossfade_to(stream: AudioStream, track_id: StringName, fade_sec: float) -
 
 	incoming.stop()
 	incoming.stream = stream
-	incoming.volume_db = SILENCE_DB if fade_sec > 0.0 else DEFAULT_MUSIC_DB
+	incoming.volume_db = SILENCE_DB if fade_sec > 0.0 else target_db
 	incoming.play()
 	_current_bgm_id = track_id
 
@@ -290,7 +304,7 @@ func _crossfade_to(stream: AudioStream, track_id: StringName, fade_sec: float) -
 
 	_bgm_tween = create_tween()
 	_bgm_tween.set_parallel(true)
-	_bgm_tween.tween_property(incoming, "volume_db", DEFAULT_MUSIC_DB, fade_sec)
+	_bgm_tween.tween_property(incoming, "volume_db", target_db, fade_sec)
 	if outgoing.playing:
 		_bgm_tween.tween_property(outgoing, "volume_db", SILENCE_DB, fade_sec)
 		_bgm_tween.chain().tween_callback(outgoing.stop)
